@@ -1,0 +1,16 @@
+#VRML V2.0 utf8
+# Arctic603 - OBD-II 16-pin male right-angle THT plug (simplified envelope)
+# Housing 37.6mm wide x 17.8mm tall, 32mm deep (16mm beyond board edge, 16mm over board)
+# Units in mm x 2.54 (KiCad VRML convention: 1 unit = 0.1 in); X right, Y along board, Z up.
+# Board surface at Z=0; footprint origin = pin-array centre; scale 0.3937 in the footprint model entry.
+Transform {
+  translation -8 0 8.9
+  children [
+    Shape {
+      appearance Appearance {
+        material Material { diffuseColor 0.10 0.10 0.11  ambientIntensity 0.25  shininess 0.25 }
+      }
+      geometry Box { size 32 37.6 17.8 }
+    }
+  ]
+}

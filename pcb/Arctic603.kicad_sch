@@ -6420,7 +6420,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Arctic603:OBD-II_16pin_J1962"
+		(symbol "Arctic603:OBD_Male_RA_16P"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -6432,7 +6432,7 @@
 					)
 				)
 			)
-			(property "Value" "OBD-II_16pin_J1962"
+			(property "Value" "OBD_Male_RA_16P"
 				(at 0 -2.54 0)
 				(effects
 					(font
@@ -6440,7 +6440,7 @@
 					)
 				)
 			)
-			(property "Footprint" "Arctic603:OBD-II_16pin_J1962"
+			(property "Footprint" "Arctic603:OBD_Male_RA_16P"
 				(at 0 -5.08 0)
 				(effects
 					(font
@@ -6467,7 +6467,7 @@
 				)
 				(hide yes)
 			)
-			(symbol "OBD-II_16pin_J1962_0_1"
+			(symbol "OBD_Male_RA_16P_0_1"
 				(rectangle
 					(start -5.08 -11.43)
 					(end 5.08 11.43)
@@ -6480,7 +6480,7 @@
 					)
 				)
 			)
-			(symbol "OBD-II_16pin_J1962_1_1"
+			(symbol "OBD_Male_RA_16P_1_1"
 				(pin passive line
 					(at -7.62 8.89 0)
 					(length 2.54)
@@ -11762,7 +11762,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Arctic603:OBD-II_16pin_J1962")
+		(lib_id "Arctic603:OBD_Male_RA_16P")
 		(at 20.32 119.38 0)
 		(unit 1)
 		(body_style 1)
@@ -11792,7 +11792,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Arctic603:OBD-II_16pin_J1962"
+		(property "Footprint" "Arctic603:OBD_Male_RA_16P"
 			(at 20.32 114.3 0)
 			(hide yes)
 			(show_name no)

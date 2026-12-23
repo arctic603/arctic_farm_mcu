@@ -2,13 +2,13 @@
 
 开源硬件 **下位机 VCI（Vehicle Communication Interface）**，面向 12V/24V 拖拉机、工程机械等非道路国四设备的电气诊断与教学。主控 STM32F105RCT6，支持 **J1939 / CANEX 双 CAN、J1708/J1587、BOSCH KW1281（K 线）**，板载 **WiFi 远程数据回传 + 蓝牙 SPP**，可直接获取/记录总线数据与诊断引脚电压。
 
-![Arctic603 V1.0 3D 渲染](docs/images/Arctic603_V1.0_3D_top.png)
+![Arctic603 V1.0 一体式诊断棒 3D 渲染](docs/images/Arctic603_V1.0_Stick_3D_top.png)
 
 | 等轴测 | 背面 |
 |---|---|
-| ![iso](docs/images/Arctic603_V1.0_3D_iso.png) | ![bottom](docs/images/Arctic603_V1.0_3D_bottom.png) |
+| ![iso](docs/images/Arctic603_V1.0_Stick_3D_iso.png) | ![bottom](docs/images/Arctic603_V1.0_Stick_3D_bottom.png) |
 
-> 3D 图中 OBD 座、JDY-31 蓝牙模块、ESP32-C3 开发板为插件/未带 3D 模型，显示为空位/焊盘。
+> **V1.0-Stick 一体式诊断棒**：105×45mm 长条 2 层板，左端直接焊 SAE J1962 90° 弯插 16pin **公头**（4.0mm 间距 / 8.6mm 排距，外壳 37.6×17.8mm，外伸 16mm），像 RLink 32S34 一样整板即插即用。3D 图中 OBD 公头用简化黑色外壳块示意（`lib/3d/OBD_Male_RA_16P.wrl`）；JDY-31、ESP32-C3 开发板为插装模块，未带 3D 模型，显示为空位/焊盘。
 
 ---
 
@@ -25,7 +25,7 @@
   - USB Micro-B（USB CDC 备用）、SWD 调试口（J3）、3pin 表笔座（J2）
 - **8 路诊断引脚电压监视**：CAN1/CAN2 差分线、J1708±、K 线共 7 路 + 电池电压 1 路，经 100k/33k 与 100k/10k 分压进 MCU ADC（10Hz 健康检查/电平异常报警；不承担位级波形，波形请用表笔座 + 示波器）
 - **状态指示**：电源 / CAN1 / CAN2 / 蓝牙 4 路 LED，1 个故障注入/教学按键
-- **OBD-II 16pin 主口（SAE J1962）**：置于板边，与元征/LAUNCH 商用车设备路线一致；拖拉机 9pin Deutsch 或鳄鱼夹通过转接线接入（见 BOM 映射）
+- **OBD-II 16pin 公头直插（SAE J1962，一体式）**：**板边直接焊 90° 弯插公头**，插车上 OBD 母座即用；拖拉机 9pin Deutsch 或鳄鱼夹通过转接线接入（见 BOM 映射）。公头外壳 37.6×17.8mm、16 针 4.0mm 间距 / 8.6mm 排距、Ø1.6mm 通孔焊盘
 
 ## 硬件规格
 
@@ -35,8 +35,8 @@
 | 电源输入 | 12V / 24V 通用：F1 自恢复保险丝 → SMBJ33A TVS → SS36 防反接 |
 | 5V Buck | **TPS54360DDAR**（60V / 3.5A，600 kHz，SO-8-EP PowerPAD）配 B560C 续流、10µH/3A 电感、22µF/63V 输入电容、UVLO/RT/COMP 外围 |
 | 3V3 LDO | AMS1117-3.3 |
-| 板卡尺寸 | 80 × 88 mm，2 层板，4 × M3 安装孔（3.2mm） |
-| 诊断口 | OBD-II 16pin 母座（自建符号/封装，THT） |
+| 板卡尺寸 | **105 × 45 mm**（长条一体式诊断棒，总长约 121mm 含公头外伸 16mm），2 层板，双面 GND 铺铜；无安装孔（外壳/热缩管封装） |
+| 诊断口 | **OBD-II 16pin 90° 弯插公头**（自建符号/封装 `OBD_Male_RA_16P`，THT 4.0mm×8.6mm，1.6mm 钻孔） |
 | 其他接口 | J2 3pin 表笔座、J3 4pin SWD、J4 USB Micro-B、U6 6pin 蓝牙排座、U9 2×8 WiFi 排座 |
 
 ### OBD-II 16pin 针脚定义
@@ -84,10 +84,11 @@
 │   └── images/                # V1.0 3D 渲染图
 ├── lib/                       # 自建 KiCad 库（Arctic603）
 │   ├── Arctic603.kicad_sym
-│   └── Arctic603.pretty/
-│       ├── OBD-II_16pin_J1962.kicad_mod
-│       ├── ESP32-C3_SuperMini_Socket.kicad_mod
-│       └── MountingHole_3.2mm.kicad_mod
+│   ├── Arctic603.pretty/
+│   │   ├── OBD_Male_RA_16P.kicad_mod     # OBD-II 16P 90° 弯插公头（4.0mm/8.6mm）
+│   │   ├── ESP32-C3_SuperMini_Socket.kicad_mod
+│   │   └── MountingHole_3.2mm.kicad_mod
+│   └── 3d/OBD_Male_RA_16P.wrl            # 公头简化 3D 外壳（37.6×17.8mm）
 └── pcb/                       # KiCad 10 工程
     ├── Arctic603.kicad_pro
     ├── Arctic603.kicad_sch
@@ -99,9 +100,10 @@
 
 1. **KiCad 10.0+** 打开 `pcb/Arctic603.kicad_pro`（工程库表已使用相对路径，克隆后可直接打开）。
 2. 最新 DRC（`kicad-cli pcb drc --severity-all`）：**0 errors / 0 unconnected**；仅剩 1 条 `lib_footprint_mismatch`（U9 自定义封装库校验提示，几何与板上完全一致，不影响制板），见 `docs/drc_report.json`。
-3. 布线：878 条走线 + 147 过孔（2 层，双面 GND 铺铜 0.2mm 间隙/0.2mm 最小线宽、全连接；ESP32 天线区有双层禁铜区）。
-4. **插件器件**：J1 OBD 座、U6 6pin 排母、U9 2×8 排母手焊；**U7（TPS54360）底部 PowerPAD 散热焊盘建议交 SMT 或热风/加热台焊接**，焊盘含热过孔阵列。
-5. 电源适用范围：**12V 与 24V 系统通用**。24V 场景关键是 D1=SMBJ33A + C6 63V 耐压，切勿替换回 50V 电容或更高钳位 TVS。
+3. 布线（V1.0-Stick）：866 条走线 + 146 过孔（2 层，双面 GND 铺铜 0.2mm 间隙/0.2mm 最小线宽、全连接；ESP32 天线区 76–88 / 11.7–24.3mm 双层禁铜；U1 的 5 个 GND 引脚在自动布线前已预置扇出过孔）。
+4. **插件器件**：J1 OBD 公头（16 脚 Ø1.6mm 孔）、U6 6pin 排母、U9 2×8 排母、J2、J3 手焊；**U7（TPS54360）底部 PowerPAD 散热焊盘建议交 SMT 或热风/加热台焊接**，焊盘含热过孔阵列。
+5. **J1 公头采购/验证**：参考 ATTEND 226A-1202、TXGA FOBD26-M16BK2K-000、ANTENK 4mm 弯插公头等（4.0mm 间距、排距 8.6mm、外壳 37.6×17.8mm）。**若实物带定位柱，请按规格书补 2 个 NPTH 定位孔**（当前封装只有 16 个引脚焊盘）。
+6. 电源适用范围：**12V 与 24V 系统通用**。24V 场景关键是 D1=SMBJ33A + C6 63V 耐压，切勿替换回 50V 电容或更高钳位 TVS。
 
 ## 固件 / 上位机规划
 
@@ -116,6 +118,7 @@
 - [ ] STM32 Rust 固件与上位机
 - [ ] 24V 整车抛负载实测验证
 - 历史：V1.0 已由 TPS54302（28V 上限）升级为 TPS54360（60V），并修复了早期原理图自动连线造成的 KLINE/VBAT_PROT、LED 指示等短接问题。
+- 历史：**V1.0-Stick 布局改版**——原 80×88mm 方形板（J1 为 2.54mm 排针母座 + 4×M3 孔，见 git 历史）改为 105×45mm 一体式长条板：J1 换成真实 4.0mm/8.6mm 弯插公头（含简化 3D 外壳）、移除安装孔、去耦/晶振/指示灯/收发器/分压阵列全部重新布局、双层重布 866 线 146 孔、DRC 0 错误 0 未连接。原理图网络与 V1.0 一致（仅 J1 符号/封装更名 `OBD_Male_RA_16P`）。
 
 ## License
 
