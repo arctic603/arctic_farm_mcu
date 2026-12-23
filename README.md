@@ -1,2 +1,122 @@
-# arctic_farm_mcu
-自用MCU，拖拉机
+# Arctic603 V1.0 — 非道路/商用车诊断 VCI（拖拉机四协议）
+
+开源硬件 **下位机 VCI（Vehicle Communication Interface）**，面向 12V/24V 拖拉机、工程机械等非道路国四设备的电气诊断与教学。主控 STM32F105RCT6，支持 **J1939 / CANEX 双 CAN、J1708/J1587、BOSCH KW1281（K 线）**，板载 **WiFi 远程数据回传 + 蓝牙 SPP**，可直接获取/记录总线数据与诊断引脚电压。
+
+![Arctic603 V1.0 3D 渲染](docs/images/Arctic603_V1.0_3D_top.png)
+
+| 等轴测 | 背面 |
+|---|---|
+| ![iso](docs/images/Arctic603_V1.0_3D_iso.png) | ![bottom](docs/images/Arctic603_V1.0_3D_bottom.png) |
+
+> 3D 图中 OBD 座、JDY-31 蓝牙模块、ESP32-C3 开发板为插件/未带 3D 模型，显示为空位/焊盘。
+
+---
+
+## 主要特性
+
+- **四协议（双 CAN + RS-485 + K 线）**
+  - CAN1：J1939 / ISO 15765-4（250 kbps），OBD 16pin 6/14 脚
+  - CAN2：CANEX 扩展 CAN，OBD 16pin 3/11 脚（波特率待样车报文确认）
+  - J1708 / J1587：SN65HVD1782，9600 bps，OBD 16pin 1/8 脚
+  - K-line：L9637D，BOSCH KW1281（4800 / 9600 bps），OBD 16pin 7 脚
+- **连接方式**
+  - **WiFi 远程回传**：ESP32-C3 SuperMini（U9，2×8 排母）自动连接现场 WiFi，将采集数据实时转发到远端（MQTT/TLS 或 TCP，协议见固件规划）
+  - **蓝牙本地**：JDY-31 SPP 透传模块（U6 排座），UART1 460.8 kbps，现场手机/笔记本直连
+  - USB Micro-B（USB CDC 备用）、SWD 调试口（J3）、3pin 表笔座（J2）
+- **8 路诊断引脚电压监视**：CAN1/CAN2 差分线、J1708±、K 线共 7 路 + 电池电压 1 路，经 100k/33k 与 100k/10k 分压进 MCU ADC（10Hz 健康检查/电平异常报警；不承担位级波形，波形请用表笔座 + 示波器）
+- **状态指示**：电源 / CAN1 / CAN2 / 蓝牙 4 路 LED，1 个故障注入/教学按键
+- **OBD-II 16pin 主口（SAE J1962）**：置于板边，与元征/LAUNCH 商用车设备路线一致；拖拉机 9pin Deutsch 或鳄鱼夹通过转接线接入（见 BOM 映射）
+
+## 硬件规格
+
+| 项 | 规格 |
+|---|---|
+| MCU | STM32F105RCT6（LQFP64，256KB Flash / 64KB RAM，双 bxCAN） |
+| 电源输入 | 12V / 24V 通用：F1 自恢复保险丝 → SMBJ33A TVS → SS36 防反接 |
+| 5V Buck | **TPS54360DDAR**（60V / 3.5A，600 kHz，SO-8-EP PowerPAD）配 B560C 续流、10µH/3A 电感、22µF/63V 输入电容、UVLO/RT/COMP 外围 |
+| 3V3 LDO | AMS1117-3.3 |
+| 板卡尺寸 | 80 × 88 mm，2 层板，4 × M3 安装孔（3.2mm） |
+| 诊断口 | OBD-II 16pin 母座（自建符号/封装，THT） |
+| 其他接口 | J2 3pin 表笔座、J3 4pin SWD、J4 USB Micro-B、U6 6pin 蓝牙排座、U9 2×8 WiFi 排座 |
+
+### OBD-II 16pin 针脚定义
+
+| Pin | Arctic603 网络 | 说明 | 对应 9pin Deutsch |
+|---|---|---|---|
+| 1 | J1708_P | J1708+ / J1587 | F |
+| 2 | NC | J1850 PWM+ 预留 | — |
+| 3 | CANEX_CANH | 扩展 CAN_H | H |
+| 4 / 5 | GND | 车身地 / 信号地 | A |
+| 6 / 14 | J1939_CANH / L | CAN1（J1939/ISO15765） | C / D |
+| 7 | KLINE | ISO9141 / KW1281 K 线 | — |
+| 8 | J1708_N | J1708− | G |
+| 9 / 10 / 15 | NC | 预留 / J1850− / L 线 | — |
+| 11 | CANEX_CANL | 扩展 CAN_L | J |
+| 12 / 13 | PROBE_CH1 / CH2 | 表笔测量通道 | — |
+| 16 | VBAT_RAW | 常电 +12/24V | B |
+
+### MCU 主要引脚分配
+
+| 功能 | 引脚 | 备注 |
+|---|---|---|
+| CAN1 | PB8/PB9（重映射） | TJA1051T/3（U2） |
+| CAN2 / CANEX | PB12/PB13 | TJA1051T/3（U3） |
+| J1708 | USART3 PB10/PB11 + PC4 DE | SN65HVD1782（U4） |
+| K-line | UART4 PC10/PC11 | L9637D（U5） |
+| 蓝牙 | USART1 PA9/PA10 | JDY-31（U6） |
+| WiFi | USART2 PA2/PA3 + PB14 ESP_READY | ESP32-C3 SuperMini（U9） |
+| USB | PA11/PA12 | J4 |
+| SWD | PA13/PA14 | J3 |
+| ADC 监视 | PA0、PA4~PA7、PB0/PB1、PC2 | 电池 + 7 路总线引脚 |
+| LED / 按键 | PB4~PB7、PC3 / PC5 | 4 路低电平点亮 LED + SW1 |
+| 表笔 | PC0 / PC1 | J2 |
+
+> 完整 BOM（含嘉立创参考料号）、9pin 转接线、上料/焊接顺序见 [BOM.md](BOM.md)。
+
+## 目录结构
+
+```
+.
+├── BOM.md                     # 物料清单、引脚映射、采购/焊接说明
+├── LICENSE                    # Apache-2.0
+├── docs/
+│   ├── drc_report.json        # 最新 KiCad DRC（--severity-all）
+│   └── images/                # V1.0 3D 渲染图
+├── lib/                       # 自建 KiCad 库（Arctic603）
+│   ├── Arctic603.kicad_sym
+│   └── Arctic603.pretty/
+│       ├── OBD-II_16pin_J1962.kicad_mod
+│       ├── ESP32-C3_SuperMini_Socket.kicad_mod
+│       └── MountingHole_3.2mm.kicad_mod
+└── pcb/                       # KiCad 10 工程
+    ├── Arctic603.kicad_pro
+    ├── Arctic603.kicad_sch
+    ├── Arctic603.kicad_pcb
+    ├── fp-lib-table / sym-lib-table   # 使用 ${KIPRJMOD}/../lib 相对路径
+```
+
+## 打开与制板
+
+1. **KiCad 10.0+** 打开 `pcb/Arctic603.kicad_pro`（工程库表已使用相对路径，克隆后可直接打开）。
+2. 最新 DRC（`kicad-cli pcb drc --severity-all`）：**0 errors / 0 unconnected**；仅剩 1 条 `lib_footprint_mismatch`（U9 自定义封装库校验提示，几何与板上完全一致，不影响制板），见 `docs/drc_report.json`。
+3. 布线：878 条走线 + 147 过孔（2 层，双面 GND 铺铜 0.2mm 间隙/0.2mm 最小线宽、全连接；ESP32 天线区有双层禁铜区）。
+4. **插件器件**：J1 OBD 座、U6 6pin 排母、U9 2×8 排母手焊；**U7（TPS54360）底部 PowerPAD 散热焊盘建议交 SMT 或热风/加热台焊接**，焊盘含热过孔阵列。
+5. 电源适用范围：**12V 与 24V 系统通用**。24V 场景关键是 D1=SMBJ33A + C6 63V 耐压，切勿替换回 50V 电容或更高钳位 TVS。
+
+## 固件 / 上位机规划
+
+- 固件（Rust，`embassy-stm32`）：`vci-core`（协议无 `std`）、`vci-fw`（STM32F105RC）、`vci-host`（egui 上位机）——**尚未提交到本仓库**。
+- ESP32-C3：STA 连家里 WiFi → 配网页面/Flash 保存 SSID+密码+服务器 → MQTT/TLS（或 TCP）实时回传采集帧；兼容现场蓝牙 JDY-31 SPP。
+- 待确认：CANEX 协议帧格式 / 波特率（需要实车或平台抓取样例）。
+
+## 已知事项 / TODO
+
+- [ ] U1.12 `GNDA` 与 `NRST` 目前为单节点网络（V0 调试可飞线/后续版本补 0Ω 接地与 10k+100nF 复位电路）
+- [ ] CANEX 协议解析（待样报文）
+- [ ] STM32 Rust 固件与上位机
+- [ ] 24V 整车抛负载实测验证
+- 历史：V1.0 已由 TPS54302（28V 上限）升级为 TPS54360（60V），并修复了早期原理图自动连线造成的 KLINE/VBAT_PROT、LED 指示等短接问题。
+
+## License
+
+[Apache License 2.0](LICENSE)

@@ -1,0 +1,16 @@
+# KiCad / 本地临时文件
+*.bak
+*.bak_*
+*.lck
+~*
+_*.kicad_pcb
+_*.kicad_sch
+_*.xml
+_*.txt
+*.miora
+fp-info-cache
+.mcp-backups/
+mcp_drive_result.json
+
+# 工具脚本调试产物
+tools/scripts/_*.txt
