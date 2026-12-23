@@ -96,6 +96,7 @@
 
 > ⚠️ **R1 / R2 上车前改 0Ω 或不贴。** 车总线已有 2×120Ω，板子再并一个变 40Ω 会丢帧；台架单 ECU 时用外部终端棒。
 > ⚠️ **pin 4 和 pin 5 两个地都要接**，只接一个会抬高整板地电位，ADC 采样会飘。
+> ⚠️ **J1 买 Type B（24V 版），不要买 Type A。** SAE J1962 的 Type A（12V）与 Type B（24V，蓝色标识）防呆键位不同，Type A 公头插不进 Type B 母座；Type B 公头两种都能插。转接线的 16P 母座也要选同一 Type。
 
 完整接线图（可 A4 打印）：[`docs/harness/Arctic603_转接线整备图.html`](docs/harness/Arctic603_转接线整备图.html)　｜　文字版：[`docs/ADAPTER_HARNESS.md`](docs/ADAPTER_HARNESS.md)
 
