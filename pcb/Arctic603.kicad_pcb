@@ -10715,7 +10715,7 @@
 		(layer "F.Cu")
 		(uuid "dfc7f7ec-525c-4358-a264-9b1097e8243d")
 		(at 8 22.5)
-		(descr "SAE J1962 OBD-II 16-pin male 90deg right-angle THT plug, 4.0mm pitch, 8.6mm row spacing, pin 1.35mm, housing 37.6x17.8mm overhangs board edge by 16mm. Origin = centre of pin array; board edge at x=-8.0 (pins 1-8 at x=-4.3, pins 9-16 at x=+4.3). Locating pegs (if any) must be added from the actual part drawing.")
+		(descr "SAE J1962 OBD-II 16-pin male 90deg right-angle THT plug, 4.0mm pitch, 8.6mm row spacing, pin flat blade 1.5mm, housing 37.6x17.8mm overhangs board edge by 16mm. Origin = centre of pin array; board edge at x=-8.0 (pins 1-8 at x=-4.3, pins 9-16 at x=+4.3). Flat-blade pins (1.5mm wide) -> drill 2.0mm / pad 2.6mm (annular 0.30mm, no reroute). No locating pegs on this part.")
 		(tags "OBD-II J1962 OBD2 male right-angle THT 16pin")
 		(property "Reference" "J1"
 			(at 0 -20.6 0)
@@ -10894,7 +10894,7 @@
 		(pad "1" thru_hole rect
 			(at -4.3 -14)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/J1708_P")
@@ -10903,7 +10903,7 @@
 		(pad "2" thru_hole oval
 			(at -4.3 -10)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/NC_J1850P")
@@ -10912,7 +10912,7 @@
 		(pad "3" thru_hole oval
 			(at -4.3 -6)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/CANEX_CANH")
@@ -10921,7 +10921,7 @@
 		(pad "4" thru_hole oval
 			(at -4.3 -2)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
@@ -10930,7 +10930,7 @@
 		(pad "5" thru_hole oval
 			(at -4.3 2)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
@@ -10939,7 +10939,7 @@
 		(pad "6" thru_hole oval
 			(at -4.3 6)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/J1939_CANH")
@@ -10948,7 +10948,7 @@
 		(pad "7" thru_hole oval
 			(at -4.3 10)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/KLINE")
@@ -10957,7 +10957,7 @@
 		(pad "8" thru_hole oval
 			(at -4.3 14)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/J1708_N")
@@ -10966,7 +10966,7 @@
 		(pad "9" thru_hole oval
 			(at 4.3 -14)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/NC_9")
@@ -10975,7 +10975,7 @@
 		(pad "10" thru_hole oval
 			(at 4.3 -10)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/NC_J1850N")
@@ -10984,7 +10984,7 @@
 		(pad "11" thru_hole oval
 			(at 4.3 -6)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/CANEX_CANL")
@@ -10993,7 +10993,7 @@
 		(pad "12" thru_hole oval
 			(at 4.3 -2)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/PROBE_CH1")
@@ -11002,7 +11002,7 @@
 		(pad "13" thru_hole oval
 			(at 4.3 2)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/PROBE_CH2")
@@ -11011,7 +11011,7 @@
 		(pad "14" thru_hole oval
 			(at 4.3 6)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/J1939_CANL")
@@ -11020,7 +11020,7 @@
 		(pad "15" thru_hole oval
 			(at 4.3 10)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/LIN_L")
@@ -11029,7 +11029,7 @@
 		(pad "16" thru_hole oval
 			(at 4.3 14)
 			(size 2.6 2.6)
-			(drill 1.6)
+			(drill 2.0)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "/VBAT_RAW")

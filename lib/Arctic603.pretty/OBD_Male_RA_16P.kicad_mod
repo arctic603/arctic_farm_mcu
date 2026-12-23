@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "SAE J1962 OBD-II 16-pin male 90deg right-angle THT plug, 4.0mm pitch, 8.6mm row spacing, pin 1.35mm, housing 37.6x17.8mm overhangs board edge by 16mm. Origin = centre of pin array; board edge at x=-8.0 (pins 1-8 at x=-4.3, pins 9-16 at x=+4.3). Locating pegs (if any) must be added from the actual part drawing.")
+	(descr "SAE J1962 OBD-II 16-pin male 90deg right-angle THT plug, 4.0mm pitch, 8.6mm row spacing, pin flat blade 1.5mm, housing 37.6x17.8mm overhangs board edge by 16mm. Origin = centre of pin array; board edge at x=-8.0 (pins 1-8 at x=-4.3, pins 9-16 at x=+4.3). Flat-blade pins (1.5mm wide) -> drill 2.0mm / pad 2.6mm (annular 0.30mm, no reroute). No locating pegs on this part.")
 	(tags "OBD-II J1962 OBD2 male right-angle THT 16pin")
 	(property "Reference" "J1"
 		(at 0 -20.6 0)
@@ -118,7 +118,7 @@
 	(pad "1" thru_hole rect
 		(at -4.3 -14 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "9ffc3fc1-0c0f-4434-969e-60c8ac387ce0")
@@ -126,7 +126,7 @@
 	(pad "2" thru_hole oval
 		(at -4.3 -10 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "26b20358-7a94-42f5-94b9-1ba3ad215dfb")
@@ -134,7 +134,7 @@
 	(pad "3" thru_hole oval
 		(at -4.3 -6 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "5932d9eb-f32c-444b-a315-dc696e4db5c0")
@@ -142,7 +142,7 @@
 	(pad "4" thru_hole oval
 		(at -4.3 -2 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "d7ffab15-dd16-47fb-b608-b1a73b49568f")
@@ -150,7 +150,7 @@
 	(pad "5" thru_hole oval
 		(at -4.3 2 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "e1c5f815-dbcd-4a83-84f8-cc281e52d29a")
@@ -158,7 +158,7 @@
 	(pad "6" thru_hole oval
 		(at -4.3 6 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "948ee366-fd06-426c-96d3-fbd0c1b04de9")
@@ -166,7 +166,7 @@
 	(pad "7" thru_hole oval
 		(at -4.3 10 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "be8c0838-aa90-4396-97b3-8192ef8d8690")
@@ -174,7 +174,7 @@
 	(pad "8" thru_hole oval
 		(at -4.3 14 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "7bd27680-ad97-4f93-ac5d-5123148d99ef")
@@ -182,7 +182,7 @@
 	(pad "9" thru_hole oval
 		(at 4.3 -14 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "3b26a105-083f-4992-abbf-94961c7da13b")
@@ -190,7 +190,7 @@
 	(pad "10" thru_hole oval
 		(at 4.3 -10 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "49e80789-3908-4a7c-be31-2fe286170b14")
@@ -198,7 +198,7 @@
 	(pad "11" thru_hole oval
 		(at 4.3 -6 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "2652589e-a11f-44bc-a345-032afe13cc83")
@@ -206,7 +206,7 @@
 	(pad "12" thru_hole oval
 		(at 4.3 -2 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "26c4c1bd-a7c9-4093-b141-fee5a608f9ed")
@@ -214,7 +214,7 @@
 	(pad "13" thru_hole oval
 		(at 4.3 2 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "8e46caaa-9668-44d7-bc16-d5f062815c1c")
@@ -222,7 +222,7 @@
 	(pad "14" thru_hole oval
 		(at 4.3 6 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "b0633a8e-dd79-49f1-80ad-cded6cec9220")
@@ -230,7 +230,7 @@
 	(pad "15" thru_hole oval
 		(at 4.3 10 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "001ab2c5-7270-4121-a32e-8a33132804b5")
@@ -238,7 +238,7 @@
 	(pad "16" thru_hole oval
 		(at 4.3 14 0)
 		(size 2.6 2.6)
-		(drill 1.6)
+		(drill 2.0)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
 		(uuid "bbd3ac8d-b462-4c69-91ad-9b7dbc491d56")
