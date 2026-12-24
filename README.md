@@ -212,7 +212,6 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 │   │   ├── Arctic603.kicad_pro
 │   │   ├── Arctic603.kicad_sch
 │   │   ├── Arctic603.kicad_pcb
-│   │   ├── Arctic603_drc_violations.json
 │   │   └── fp-lib-table / sym-lib-table   # 使用 ${KIPRJMOD}/../lib 相对路径
 │   ├── lib/                   # 自建 KiCad 库（Arctic603）
 │   │   ├── Arctic603.kicad_sym
