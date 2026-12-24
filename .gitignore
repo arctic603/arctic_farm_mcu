@@ -1,0 +1,40 @@
+# KiCad / 本地临时文件
+*.bak
+*.bak_*
+*.lck
+~*
+_*.kicad_pcb
+_*.kicad_sch
+_*.xml
+_*.txt
+_*.json
+_*.log
+*.miora
+fp-info-cache
+.mcp-backups/
+mcp_drive_result.json
+
+# KiCad 自动时间戳备份（文件名.20261224-202807-700）
+*.kicad_pcb.[0-9]*
+*.kicad_sch.[0-9]*
+*.kicad_pro.[0-9]*
+
+# 根目录工作临时产物：脚本、分析笔记、中间输出、历史备份目录
+/_*
+/backup_*/
+/_schsvg/
+
+# 工具脚本调试产物
+tools/scripts/_*.txt
+tools/scripts/*_log.txt
+
+# 子目录工作临时文件（只保留正式工具 router.py）
+docs/**/_*
+tools/scripts/_*
+tools/scripts/w_*
+
+# 投板压缩包（每次重新生成，不入库）
+dist/
+
+# 打包产物
+*.zip

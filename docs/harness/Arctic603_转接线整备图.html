@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Arctic603 V1.0 — 转接线整备包（取电 / 9针Deutsch / 120Ω终端）</title>
+<style>
+  @page { size: A4; margin: 13mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 0 40px;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #16181d; background: #fff;
+    font-size: 13.5px; line-height: 1.72;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 22px; }
+  h1 { font-size: 25px; font-weight: 600; margin: 30px 0 4px; letter-spacing: -.3px; }
+  h2 {
+    font-size: 17px; font-weight: 600; margin: 38px 0 12px;
+    padding-bottom: 7px; border-bottom: 2px solid #16181d;
+  }
+  h3 { font-size: 14.5px; font-weight: 600; margin: 24px 0 8px; color: #1f2937; }
+  .sub { color: #5b6472; font-size: 13px; margin: 0 0 6px; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 8px 22px;
+    font-size: 12px; color: #5b6472;
+    background: #f4f6f8; border: 1px solid #e2e6ea;
+    border-radius: 8px; padding: 10px 14px; margin: 16px 0 8px;
+  }
+  .meta b { color: #16181d; font-weight: 600; }
+  p { margin: 9px 0; }
+  ul, ol { margin: 8px 0 8px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px;
+    background: #f0f2f5; padding: 1px 5px; border-radius: 4px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 12.5px; }
+  th, td { border: 1px solid #d8dde3; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #eef1f4; font-weight: 600; }
+  tbody tr:nth-child(even) { background: #fafbfc; }
+  .fig {
+    border: 1px solid #dfe3e8; border-radius: 10px;
+    padding: 14px 10px 8px; margin: 16px 0 8px; background: #fcfcfd;
+    page-break-inside: avoid;
+  }
+  .figcap { font-size: 12px; color: #5b6472; text-align: center; margin: 6px 0 4px; }
+  .figcap b { color: #16181d; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 6px; }
+  .card {
+    border: 1px solid #dfe3e8; border-radius: 9px; padding: 11px 12px;
+    background: #fff; border-top: 3px solid #16181d;
+  }
+  .card .t { font-weight: 600; font-size: 13px; margin-bottom: 3px; }
+  .card .d { font-size: 11.5px; color: #5b6472; line-height: 1.55; }
+  .card.a { border-top-color: #c62828; }
+  .card.b { border-top-color: #1565c0; }
+  .card.c { border-top-color: #6a1b9a; }
+  .card.d { border-top-color: #00695c; }
+  .warn {
+    border-left: 4px solid #c62828; background: #fdf3f3;
+    padding: 11px 14px; margin: 14px 0; border-radius: 0 7px 7px 0;
+  }
+  .note {
+    border-left: 4px solid #1565c0; background: #f2f7fd;
+    padding: 11px 14px; margin: 14px 0; border-radius: 0 7px 7px 0;
+  }
+  .ok {
+    border-left: 4px solid #2e7d32; background: #f2f9f2;
+    padding: 11px 14px; margin: 14px 0; border-radius: 0 7px 7px 0;
+  }
+  .warn b, .note b, .ok b { font-weight: 600; }
+  .tag {
+    display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px;
+    background: #eef1f4; color: #374151; margin-right: 5px; font-weight: 600;
+  }
+  .tag.r { background: #fdeaea; color: #b3261e; }
+  .tag.b { background: #e8f0fd; color: #1352a2; }
+  .tag.g { background: #e9f5e9; color: #2e7d32; }
+  .tag.p { background: #f3e9f8; color: #6a1b9a; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 4px 14px; font-size: 12.5px; margin: 10px 0; }
+  .kv dt { color: #5b6472; }
+  .kv dd { margin: 0; }
+  hr { border: 0; border-top: 1px solid #e2e6ea; margin: 26px 0; }
+  .foot { font-size: 11.5px; color: #7a828e; text-align: center; margin-top: 34px; }
+  @media print {
+    body { font-size: 12px; }
+    h2 { page-break-after: avoid; }
+    .fig, table, .cards { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Arctic603 V1.0 — 转接线整备包</h1>
+<p class="sub">取电 · 9 针 Deutsch 转接 · 120Ω 终端 · 老车 6 针 —— 打板前先备好这四根线</p>
+
+<div class="meta">
+  <span><b>适用板卡</b> Arctic603 V1.0-Stick（105×45 mm，J1 = OBD-II 16P 公头）</span>
+  <span><b>输入范围</b> 8.6 – 60 V（12V / 24V 通用）</span>
+  <span><b>版本</b> HARNESS-1.0</span>
+  <span><b>日期</b> 2026-12-23</span>
+</div>
+
+<h2>一、一眼看懂：四根线，各管一件事</h2>
+
+<div class="cards">
+  <div class="card a">
+    <div class="t">线 A · 台架取电</div>
+    <div class="d">鳄鱼夹 + 3A 保险丝 → 16P 母座<br>只接 16 / 4 / 5<br><b>必备</b></div>
+  </div>
+  <div class="card b">
+    <div class="t">线 B · 9 针 Deutsch</div>
+    <div class="d">9P 母头 → 16P 母座<br>拖拉机 J1939 主用<br><b>必备</b></div>
+  </div>
+  <div class="card c">
+    <div class="t">线 C · 120Ω 终端棒</div>
+    <div class="d">16P 母座 + 120Ω 跨 6/14<br>台架单 ECU 时用<br><b>选备</b></div>
+  </div>
+  <div class="card d">
+    <div class="t">线 D · 6 针 Deutsch</div>
+    <div class="d">老车 J1587 / J1708<br>只有 6P 口时用<br><b>选备</b></div>
+  </div>
+</div>
+
+<div class="note">
+  <b>为什么每根线都要以「16P 母座」结尾？</b>
+  因为板子 J1 是 <b>16 针公头</b>（焊在板边，像 U 盘一样插进车上的母座）。
+  所以任何转接线、取电线，只要最后要插到板子上，末端都必须是 <b>16P 母座</b>。
+  反了插不进去。
+</div>
+
+<h2>二、系统供电总览</h2>
+
+<div class="fig">
+<svg viewBox="0 0 880 470" width="100%" role="img">
+  <title>Arctic603 供电与数据总览</title>
+  <desc>电瓶经保险丝、J1 十六脚、板内 F1 自恢复保险丝、TVS 与反接二极管、TPS54360 降压到 5V，再经 AMS1117 到 3.3V 供 STM32，四路收发器接到 J1，ESP32-C3 经家里路由器上传云端。</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <g font-family="Segoe UI, Microsoft YaHei, sans-serif">
+    <text x="16" y="22" font-size="12" fill="#5b6472">① 取电</text>
+    <text x="300" y="22" font-size="12" fill="#5b6472">② 板内电源路径</text>
+    <text x="640" y="22" font-size="12" fill="#5b6472">③ 降压与主控</text>
+
+    <rect x="16" y="34" width="104" height="64" rx="7" fill="#fdeaea" stroke="#c62828" stroke-width="1"/>
+    <text x="68" y="58" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">12V / 24V</text>
+    <text x="68" y="78" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">电瓶</text>
+
+    <rect x="148" y="34" width="104" height="64" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="200" y="58" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">3A 慢熔</text>
+    <text x="200" y="78" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">保险丝</text>
+
+    <rect x="280" y="34" width="112" height="64" rx="7" fill="#e8f0fd" stroke="#1565c0" stroke-width="1"/>
+    <text x="336" y="58" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">J1 pin 16</text>
+    <text x="336" y="78" font-size="12.5" text-anchor="middle" fill="#16181d">常电 +</text>
+
+    <rect x="420" y="34" width="104" height="64" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="472" y="58" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">F1 1.5A</text>
+    <text x="472" y="78" font-size="12.5" text-anchor="middle" fill="#16181d">自恢复</text>
+
+    <rect x="552" y="34" width="112" height="64" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="608" y="58" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">SMBJ33A</text>
+    <text x="608" y="78" font-size="12.5" text-anchor="middle" fill="#16181d">+ SS36</text>
+
+    <rect x="692" y="34" width="172" height="64" rx="7" fill="#e9f5e9" stroke="#2e7d32" stroke-width="1"/>
+    <text x="778" y="58" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">TPS54360</text>
+    <text x="778" y="78" font-size="12.5" text-anchor="middle" fill="#16181d">60V/3.5A → 5V</text>
+
+    <line x1="120" y1="66" x2="142" y2="66" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="252" y1="66" x2="274" y2="66" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="392" y1="66" x2="414" y2="66" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="524" y1="66" x2="546" y2="66" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="664" y1="66" x2="686" y2="66" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+
+    <text x="16" y="130" font-size="12" fill="#5b6472">④ 分配</text>
+
+    <rect x="16" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="91" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U2 TJA1051</text>
+    <text x="91" y="184" font-size="12" text-anchor="middle" fill="#5b6472">J1939 250k</text>
+
+    <rect x="186" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="261" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U3 TJA1051</text>
+    <text x="261" y="184" font-size="12" text-anchor="middle" fill="#5b6472">CANEX</text>
+
+    <rect x="356" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="431" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U4 SN65HVD1782</text>
+    <text x="431" y="184" font-size="12" text-anchor="middle" fill="#5b6472">J1708 9600</text>
+
+    <rect x="526" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="601" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U5 L9637D</text>
+    <text x="601" y="184" font-size="12" text-anchor="middle" fill="#5b6472">K 线 4800</text>
+
+    <rect x="696" y="142" width="168" height="56" rx="7" fill="#e8f0fd" stroke="#1565c0" stroke-width="1"/>
+    <text x="780" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U9 ESP32-C3</text>
+    <text x="780" y="184" font-size="12" text-anchor="middle" fill="#5b6472">WiFi + BLE</text>
+
+    <rect x="16" y="238" width="360" height="60" rx="7" fill="#eef1f4" stroke="#6b7280" stroke-width="1"/>
+    <text x="196" y="262" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">J1 OBD-II 16P 公头（板边直插）</text>
+    <text x="196" y="282" font-size="12" text-anchor="middle" fill="#5b6472">pin 1 / 3 / 6 / 7 / 8 / 11 / 14 / 16</text>
+
+    <rect x="16" y="330" width="360" height="52" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="196" y="352" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">车上 ECU / 总线</text>
+    <text x="196" y="370" font-size="12" text-anchor="middle" fill="#5b6472">拆七七八八时可能一个都不在</text>
+
+    <rect x="696" y="238" width="168" height="52" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="780" y="260" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">家里路由器</text>
+    <text x="780" y="278" font-size="12" text-anchor="middle" fill="#5b6472">2.4G / 5G</text>
+
+    <rect x="696" y="330" width="168" height="52" rx="7" fill="#e8f0fd" stroke="#1565c0" stroke-width="1"/>
+    <text x="780" y="352" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">手机 / PC 远程</text>
+    <text x="780" y="370" font-size="12" text-anchor="middle" fill="#5b6472">MQTT / TCP</text>
+
+    <line x1="91" y1="198" x2="91" y2="232" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="261" y1="198" x2="261" y2="232" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="431" y1="198" x2="431" y2="232" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="601" y1="198" x2="601" y2="232" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="780" y1="198" x2="780" y2="232" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+
+    <line x1="196" y1="298" x2="196" y2="324" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="780" y1="292" x2="780" y2="324" stroke="#374151" stroke-width="1.5" marker-end="url(#ah)"/>
+
+    <text x="16" y="410" font-size="12" fill="#5b6472">⑤ 地</text>
+    <rect x="16" y="420" width="360" height="34" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="196" y="442" font-size="12.5" text-anchor="middle" fill="#16181d">J1 pin 4 / pin 5 → GND（两针并联，别只接一针）</text>
+
+    <text x="696" y="410" font-size="12" fill="#5b6472">⑥ 备用供电</text>
+    <rect x="696" y="420" width="168" height="34" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
+    <text x="780" y="442" font-size="12.5" text-anchor="middle" fill="#16181d">USB 5V（J4）</text>
+  </g>
+</svg>
+<div class="figcap"><b>图 1</b>　从电瓶到板内 5V，再到总线上的一整套链路。红线是取电，蓝线是 WiFi 回传。</div>
+</div>
+
+<h2>三、线 A：台架取电线（鳄鱼夹 + 保险丝 + 16P 母座）</h2>
+
+<p>这根线解决的是<b>「车上没电」或「车上根本没插口」</b>的情况。拖拉机拆装时电瓶经常被断开、甚至拆走，OBD 口也可能被剪掉。有了它，台架上接个 12V 电瓶或直流电源就能让板子跑起来。</p>
+
+<div class="fig">
+<svg viewBox="0 0 880 300" width="100%" role="img">
+  <title>台架取电线接线图</title>
+  <desc>电瓶正极经三安培保险丝接到十六针母座的第十六脚，电瓶负极接到第四和第五脚。</desc>
+  <defs>
+    <marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <g font-family="Segoe UI, Microsoft YaHei, sans-serif">
+    <rect x="20" y="70" width="150" height="80" rx="8" fill="#fdeaea" stroke="#c62828" stroke-width="1.2"/>
+    <text x="95" y="98" font-size="13" font-weight="600" text-anchor="middle" fill="#16181d">电瓶 / 直流电源</text>
+    <text x="95" y="120" font-size="12" text-anchor="middle" fill="#5b6472">12V 或 24V</text>
+    <text x="95" y="138" font-size="11.5" text-anchor="middle" fill="#5b6472">电流 ≥ 2A</text>
+
+    <circle cx="170" cy="90" r="4" fill="#c62828"/>
+    <text x="176" y="86" font-size="11" fill="#c62828" font-weight="600">+</text>
+    <circle cx="170" cy="130" r="4" fill="#202124"/>
+    <text x="176" y="146" font-size="11" fill="#202124" font-weight="600">−</text>
+
+    <line x1="174" y1="90" x2="228" y2="90" stroke="#c62828" stroke-width="2.5"/>
+    <line x1="174" y1="130" x2="228" y2="130" stroke="#202124" stroke-width="2.5"/>
+
+    <rect x="228" y="74" width="104" height="32" rx="5" fill="#fff" stroke="#c62828" stroke-width="1.2"/>
+    <text x="280" y="95" font-size="12" font-weight="600" text-anchor="middle" fill="#16181d">3A 慢熔</text>
+
+    <line x1="332" y1="90" x2="404" y2="90" stroke="#c62828" stroke-width="2.5"/>
+    <line x1="228" y1="130" x2="404" y2="130" stroke="#202124" stroke-width="2.5"/>
+
+    <rect x="404" y="46" width="352" height="128" rx="10" fill="#f4f6f8" stroke="#6b7280" stroke-width="1.2"/>
+    <text x="580" y="68" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">16P 母座（板子 J1 插进来）</text>
+
+    <g>
+      <circle cx="440" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="480" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="520" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="560" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="600" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="640" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="680" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="720" cy="96" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+
+      <circle cx="440" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="480" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="520" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="560" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="600" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="640" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="680" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="720" cy="140" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+    </g>
+
+    <g font-size="9.5" fill="#5b6472" text-anchor="middle">
+      <text x="440" y="82">1</text><text x="480" y="82">2</text><text x="520" y="82">3</text><text x="560" y="82">4</text>
+      <text x="600" y="82">5</text><text x="640" y="82">6</text><text x="680" y="82">7</text><text x="720" y="82">8</text>
+      <text x="440" y="162">9</text><text x="480" y="162">10</text><text x="520" y="162">11</text><text x="560" y="162">12</text>
+      <text x="600" y="162">13</text><text x="640" y="162">14</text><text x="680" y="162">15</text><text x="720" y="162">16</text>
+    </g>
+
+    <circle cx="560" cy="96" r="13" fill="none" stroke="#202124" stroke-width="2"/>
+    <circle cx="600" cy="96" r="13" fill="none" stroke="#202124" stroke-width="2"/>
+    <circle cx="720" cy="140" r="13" fill="none" stroke="#c62828" stroke-width="2"/>
+
+    <text x="560" y="200" font-size="10.5" fill="#202124" text-anchor="middle">GND</text>
+    <text x="600" y="200" font-size="10.5" fill="#202124" text-anchor="middle">GND</text>
+    <text x="720" y="200" font-size="10.5" fill="#c62828" text-anchor="middle">+BAT</text>
+
+    <text x="20" y="240" font-size="12" fill="#5b6472">红线：电瓶 + → 保险丝 → <tspan font-weight="600" fill="#c62828">pin 16</tspan>　　黑线：电瓶 − → <tspan font-weight="600">pin 4 与 pin 5 并联</tspan></text>
+    <text x="20" y="262" font-size="12" fill="#5b6472">线径 1.5 mm²，长度 0.5 m；鳄鱼夹用 40 mm 大号带绝缘护套</text>
+    <text x="20" y="284" font-size="12" fill="#5b6472">图上红黑线画在座子左侧只是示意，实际从座子背面引出；圈出的三个针位才是真正要接的</text>
+  </g>
+</svg>
+<div class="figcap"><b>图 2</b>　台架取电线。只动 16 / 4 / 5 三个针，其余 13 个针空着不接。</div>
+</div>
+
+<div class="warn">
+  <b>必须接 pin 4 和 pin 5 两个地。</b>
+  这两个针在板内是同一个 GND 网络，但只接一个时，另一个针的接触电阻会把整块板的地电位抬起来，ADC 采到的电压会飘。
+  两个都接，成本为零。
+</div>
+
+<h3>线 A 材料</h3>
+<table>
+  <thead><tr><th style="width:34%">物料</th><th style="width:22%">规格</th><th>说明 / 采购关键词</th></tr></thead>
+  <tbody>
+    <tr><td>鳄鱼夹</td><td>40 mm 大号 ×2</td><td>带绝缘护套，铜镀锡；搜「电瓶夹 鳄鱼夹 大号」</td></tr>
+    <tr><td>保险丝座</td><td>带线 3A 慢熔</td><td>汽车插片式，自带 20 cm 引线；搜「汽车保险丝座 带线」</td></tr>
+    <tr><td>16P 母座</td><td>OBD-II 16P 母座带线</td><td><b>关键</b>：必须是母座（孔），因为板子 J1 是公头。搜「OBD2 母座 16针 带线」或买 OBD 延长线剪掉公头端。<br><b>Type 必须与板子 J1 一致</b>——24V 拖拉机用 <b>Type B</b>（蓝色标识），Type B 母座插不进 Type A 公头</td></tr>
+    <tr><td>导线</td><td>1.5 mm² 双色</td><td>红 / 黑各 0.5 m，耐 105 ℃</td></tr>
+    <tr><td>热缩管</td><td>Φ6 / Φ10 各 5 根</td><td>接头处双层绝缘</td></tr>
+  </tbody>
+</table>
+
+<h2>四、线 B：9 针 Deutsch ↔ 16P 母座（拖拉机主用）</h2>
+
+<p>拖拉机和重卡上最常见的诊断口是<b>圆形 9 针 Deutsch</b>（SAE J1939-13），螺纹锁紧，防尘防水。它同时提供电源和两路 CAN，比 OBD-II 16 针更早、更结实。</p>
+
+<div class="fig">
+<svg viewBox="0 0 880 330" width="100%" role="img">
+  <title>9针Deutsch转OBD16接线图</title>
+  <desc>左侧为九针圆形Deutsch母头，针位字母A到J，右侧为十六针母座，中间为线束，按表格对应接线。</desc>
+  <defs>
+    <marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <g font-family="Segoe UI, Microsoft YaHei, sans-serif">
+    <rect x="30" y="30" width="150" height="250" rx="14" fill="#eef1f4" stroke="#6b7280" stroke-width="1.2"/>
+    <text x="105" y="22" font-size="12" font-weight="600" text-anchor="middle" fill="#16181d">9P Deutsch 母头</text>
+    <text x="105" y="296" font-size="11" text-anchor="middle" fill="#5b6472">圆形 · 螺纹锁紧</text>
+
+    <g font-size="11.5" font-weight="600" text-anchor="middle">
+      <circle cx="105" cy="52" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="56" fill="#16181d">A</text>
+      <circle cx="105" cy="82" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="86" fill="#16181d">B</text>
+      <circle cx="105" cy="112" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="116" fill="#16181d">C</text>
+      <circle cx="105" cy="142" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="146" fill="#16181d">D</text>
+      <circle cx="105" cy="172" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="176" fill="#16181d">E</text>
+      <circle cx="105" cy="202" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="206" fill="#16181d">F</text>
+      <circle cx="105" cy="232" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="236" fill="#16181d">G</text>
+      <circle cx="105" cy="262" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="266" fill="#16181d">H</text>
+      <circle cx="105" cy="292" r="12" fill="#fff" stroke="#6b7280" stroke-width="1.3"/><text x="105" y="296" fill="#16181d">J</text>
+    </g>
+
+    <rect x="230" y="150" width="120" height="40" rx="20" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1.2"/>
+    <text x="290" y="175" font-size="11.5" text-anchor="middle" fill="#5b6472">线束 0.5 m</text>
+    <line x1="182" y1="170" x2="224" y2="170" stroke="#374151" stroke-width="1.5" marker-end="url(#ah3)"/>
+    <line x1="356" y1="170" x2="400" y2="170" stroke="#374151" stroke-width="1.5" marker-end="url(#ah3)"/>
+
+    <rect x="404" y="120" width="352" height="128" rx="10" fill="#f4f6f8" stroke="#6b7280" stroke-width="1.2"/>
+    <text x="580" y="142" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">16P 母座（插板子 J1）</text>
+
+    <g>
+      <circle cx="440" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="480" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="520" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="560" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="600" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="640" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="680" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="720" cy="168" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="440" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="480" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="520" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="560" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="600" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="640" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="680" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="720" cy="212" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+    </g>
+    <g font-size="9.5" fill="#5b6472" text-anchor="middle">
+      <text x="440" y="154">1</text><text x="480" y="154">2</text><text x="520" y="154">3</text><text x="560" y="154">4</text>
+      <text x="600" y="154">5</text><text x="640" y="154">6</text><text x="680" y="154">7</text><text x="720" y="154">8</text>
+      <text x="440" y="234">9</text><text x="480" y="234">10</text><text x="520" y="234">11</text><text x="560" y="234">12</text>
+      <text x="600" y="234">13</text><text x="640" y="234">14</text><text x="680" y="234">15</text><text x="720" y="234">16</text>
+    </g>
+
+    <text x="30" y="322" font-size="12" fill="#5b6472">针位字母按 SAE J1939-13，跳过 I（避免与 1 混淆）。实物上字母是压印在塑料里的，照着念就行。</text>
+  </g>
+</svg>
+<div class="figcap"><b>图 3</b>　9 针 Deutsch 转 OBD-II 16 针。中间线束按下面这张表一一对应。</div>
+</div>
+
+<h3>线 B 针脚映射表</h3>
+<table>
+  <thead>
+    <tr><th style="width:12%">9P 针位</th><th style="width:26%">9P 功能（SAE J1939-13）</th><th style="width:14%">16P 针</th><th style="width:24%">16P 功能</th><th>板内网络</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>A</b></td><td>电瓶地（−）</td><td><b>4 + 5</b></td><td>车身地 / 信号地</td><td class="mono">GND</td></tr>
+    <tr><td><b>B</b></td><td>电瓶 +（常电）</td><td><b>16</b></td><td>常电 +12/24V</td><td class="mono">VBAT_RAW</td></tr>
+    <tr><td><b>C</b></td><td>J1939 CAN_H</td><td><b>6</b></td><td>ISO15765 CAN_H</td><td class="mono">J1939_CANH</td></tr>
+    <tr><td><b>D</b></td><td>J1939 CAN_L</td><td><b>14</b></td><td>ISO15765 CAN_L</td><td class="mono">J1939_CANL</td></tr>
+    <tr><td><b>E</b></td><td>CAN 屏蔽</td><td>—</td><td>不接（或单端接 16P 外壳）</td><td class="mono">—</td></tr>
+    <tr><td><b>F</b></td><td>J1708 数据 +</td><td><b>1</b></td><td>OEM 自定义</td><td class="mono">J1708_P</td></tr>
+    <tr><td><b>G</b></td><td>J1708 数据 −</td><td><b>8</b></td><td>OEM 自定义</td><td class="mono">J1708_N</td></tr>
+    <tr><td><b>H</b></td><td>第二路 CAN 高（OEM）</td><td><b>3</b></td><td>OEM 自定义</td><td class="mono">CANEX_CANH</td></tr>
+    <tr><td><b>J</b></td><td>第二路 CAN 低（OEM）</td><td><b>11</b></td><td>OEM 自定义</td><td class="mono">CANEX_CANL</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>E 针（屏蔽）怎么处理？</b>
+  屏蔽层<b>只在一端接地</b>，接在板子这一侧。两端都接地会形成地环路，J1708 那种单端信号最容易被它搞出误码。
+  如果车上屏蔽层是悬空的，直接剪掉包好就行。
+</div>
+
+<h3>买线时最容易踩的坑</h3>
+<ul>
+  <li><b>公母搞反。</b>车上 9 针绝大多数是<b>公针</b>（针脚露在外面），所以线要选<b>母头</b>（孔）。买回来先看车上的座子：有针就买母头线，有孔就买公头线。9 针 Deutsch 有螺纹锁环，公母插不进去，不会硬怼坏，但会让人怀疑人生。</li>
+  <li><b>Type 1 / Type 2 键位不同。</b>黑色 = Type 1（250 kbps），绿色 = Type 2（500 kbps）。电气定义完全一样，但<b>防呆键位不同，插不进去</b>。看塑料嵌件颜色买。</li>
+  <li><b>便宜线只接 CAN。</b>很多 9 元店线只把 C/D 接通，F/G/H/J 全悬空。老车上这就是「看得见发动机、看不见变速箱」。买之前问客服要针脚定义图。</li>
+  <li><b>6 针 Deutsch 老车。</b>9 针普及之前是 6 针（J1587/J1708），很多老拖拉机只有 6 针。见第六节。</li>
+</ul>
+
+<h2>五、线 C：120Ω 终端棒（台架专用）</h2>
+
+<div class="warn">
+  <b>板子上 R1 / R2 已经是 120Ω 了，上车的正确做法是「不贴」。</b>
+  健康总线的两端各有一个 120Ω，并联后量出来约 <b>60Ω</b>。板子再并一个就变成 <b>40Ω</b>，信号幅度掉、边沿变缓，250k 短支线还能凑合用，长线就开始丢帧。
+  诊断仪本身<b>永远不做终端</b>，这是行业惯例。
+</div>
+
+<p>所以：<b>R1 / R2 位置贴 0Ω 跳线或不贴（DNP）</b>。需要终端的时候，用这根终端棒临时并上去。</p>
+
+<div class="fig">
+<svg viewBox="0 0 880 240" width="100%" role="img">
+  <title>120欧姆终端棒接线图</title>
+  <desc>十六针母座的第六脚与第十四脚之间跨接一个120欧姆电阻。</desc>
+  <g font-family="Segoe UI, Microsoft YaHei, sans-serif">
+    <rect x="60" y="60" width="330" height="128" rx="10" fill="#f4f6f8" stroke="#6b7280" stroke-width="1.2"/>
+    <text x="225" y="82" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">16P 母座（插板子 J1）</text>
+
+    <g>
+      <circle cx="96" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="132" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="168" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="204" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="240" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="276" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="312" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="348" cy="110" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="96" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="132" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="168" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="204" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="240" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="276" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="312" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+      <circle cx="348" cy="154" r="8" fill="#fff" stroke="#6b7280" stroke-width="1.4"/>
+    </g>
+    <g font-size="9.5" fill="#5b6472" text-anchor="middle">
+      <text x="96" y="96">1</text><text x="132" y="96">2</text><text x="168" y="96">3</text><text x="204" y="96">4</text>
+      <text x="240" y="96">5</text><text x="276" y="96">6</text><text x="312" y="96">7</text><text x="348" y="96">8</text>
+      <text x="96" y="176">9</text><text x="132" y="176">10</text><text x="168" y="176">11</text><text x="204" y="176">12</text>
+      <text x="240" y="176">13</text><text x="276" y="176">14</text><text x="312" y="176">15</text><text x="348" y="176">16</text>
+    </g>
+
+    <circle cx="276" cy="110" r="13" fill="none" stroke="#1565c0" stroke-width="2"/>
+    <circle cx="276" cy="154" r="13" fill="none" stroke="#6a1b9a" stroke-width="2"/>
+    <text x="276" y="196" font-size="10.5" fill="#1565c0" text-anchor="middle">CAN_H</text>
+    <text x="276" y="212" font-size="10.5" fill="#6a1b9a" text-anchor="middle">CAN_L</text>
+
+    <line x1="289" y1="110" x2="600" y2="110" stroke="#1565c0" stroke-width="2"/>
+    <line x1="600" y1="110" x2="600" y2="118" stroke="#1565c0" stroke-width="2"/>
+    <line x1="289" y1="154" x2="600" y2="154" stroke="#6a1b9a" stroke-width="2"/>
+    <line x1="600" y1="146" x2="600" y2="154" stroke="#6a1b9a" stroke-width="2"/>
+    <rect x="590" y="118" width="20" height="28" fill="#fff" stroke="#16181d" stroke-width="1.2"/>
+
+    <text x="632" y="130" font-size="13" font-weight="600" fill="#16181d">120Ω 1%</text>
+    <text x="632" y="148" font-size="11.5" fill="#5b6472">跨在 pin 6 ↔ pin 14</text>
+
+    <text x="60" y="232" font-size="12" fill="#5b6472">做法：一小段 16P 母座 + 一只 120Ω 1% 电阻，热缩管包好，贴在工具箱里。</text>
+  </g>
+</svg>
+<div class="figcap"><b>图 4</b>　120Ω 终端棒。只在台架单 ECU 测试时插上，上车前拔掉。</div>
+</div>
+
+<h3>什么时候需要它</h3>
+<table>
+  <thead><tr><th style="width:30%">场景</th><th style="width:16%">总线上有几个 120Ω</th><th style="width:22%">量 C–D 电阻</th><th>怎么办</th></tr></thead>
+  <tbody>
+    <tr><td>车上，总线正常</td><td>2 个（ECU + 远端）</td><td>≈ 60Ω</td><td><b>不插</b>，板子 R1/R2 不贴</td></tr>
+    <tr><td>车上，总线只有一端终端</td><td>1 个</td><td>≈ 120Ω</td><td>总线本身缺终端，先修车；不要用板子补</td></tr>
+    <tr><td>台架：板子 + 1 个 ECU</td><td>1 个（ECU 内部）</td><td>≈ 120Ω</td><td><b>插上终端棒</b>，凑成 60Ω</td></tr>
+    <tr><td>台架：只有板子，没接 ECU</td><td>0 个</td><td>开路</td><td>随便，插不插都行</td></tr>
+  </tbody>
+</table>
+
+<h2>六、线 D：6 针 Deutsch（老车 J1587 / J1708）</h2>
+
+<p>9 针普及之前，商用车诊断口是圆形 <b>6 针 Deutsch</b>，只走 J1587/J1708 两线对，<b>不带电源</b>。老拖拉机上很常见。</p>
+
+<table>
+  <thead><tr><th style="width:16%">6P 针位</th><th style="width:34%">功能</th><th style="width:16%">16P 针</th><th>板内网络</th></tr></thead>
+  <tbody>
+    <tr><td><b>A</b></td><td>J1708 / J1587 数据 +</td><td><b>1</b></td><td class="mono">J1708_P</td></tr>
+    <tr><td><b>B</b></td><td>J1708 / J1587 数据 −</td><td><b>8</b></td><td class="mono">J1708_N</td></tr>
+    <tr><td>C / D / E / F</td><td>OEM 自定义（多数悬空）</td><td>—</td><td class="mono">—</td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+  <b>6 针口不带电。</b>插上去板子不会开机，必须同时用<b>线 A</b> 从电瓶取电。
+  两根线一起用：线 A 负责供电，线 D 负责数据。
+</div>
+
+<h2>七、通电前检查（万用表流程）</h2>
+
+<p>每次接线前走一遍，五分钟的事，能省掉烧板子。</p>
+
+<table>
+  <thead><tr><th style="width:6%">#</th><th style="width:30%">测什么</th><th style="width:26%">正常值</th><th>异常处理</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>16P 母座 pin 4 ↔ pin 5</td><td>通（&lt; 1Ω）</td><td>线没接好</td></tr>
+    <tr><td>2</td><td>pin 16 ↔ pin 4（断电状态）</td><td><b>开路</b>，不能短路</td><td>短路 → 查红线有没有搭铁</td></tr>
+    <tr><td>3</td><td>pin 6 ↔ pin 14（不插终端棒时）</td><td>车上 ≈ 60Ω；台架空载 = 开路</td><td>0Ω = 总线短路；开路且车上 = 缺终端</td></tr>
+    <tr><td>4</td><td>pin 1 ↔ pin 8（J1708 对）</td><td>车上几十~几百 Ω</td><td>0Ω = 短路</td></tr>
+    <tr><td>5</td><td>pin 3 ↔ pin 11（CANEX 对）</td><td>看车，通常 60Ω 或开路</td><td>—</td></tr>
+    <tr><td>6</td><td>电瓶空载电压</td><td>12V 车 12.6V；24V 车 25.2V</td><td>低于 10V / 22V 先充电</td></tr>
+    <tr><td>7</td><td><b>上电后</b> pin 16 ↔ pin 4</td><td>12V 车 ≈ 12V；24V 车 ≈ 24V</td><td>0V = 保险丝断或夹子没夹紧</td></tr>
+    <tr><td>8</td><td>板子 USB 口 5V 脚</td><td>≈ 5.0V（±5%）</td><td>偏低 = buck 没工作，查 EN 分压</td></tr>
+  </tbody>
+</table>
+
+<div class="ok">
+  <b>上电顺序：</b>先接黑线（地），再接红线（+）。拆的时候反过来，先拆红线。
+  带电热插拔 OBD 头虽然大多数时候没事，但没必要赌。
+</div>
+
+<h2>八、故障排查</h2>
+
+<table>
+  <thead><tr><th style="width:26%">现象</th><th style="width:34%">可能原因</th><th>怎么查</th></tr></thead>
+  <tbody>
+    <tr><td>板子完全不上电</td><td>保险丝断 / 夹子没夹紧 / pin 4、5 只接了一个</td><td>万用表量 pin 16 对 pin 4 有没有电压</td></tr>
+    <tr><td>上电就掉保险丝</td><td>pin 16 对地短路</td><td>断电测 pin 16 ↔ pin 4 通断</td></tr>
+    <tr><td>能上电，CAN 收不到帧</td><td>R1/R2 贴了 120Ω，总线变成 40Ω</td><td>量 C–D 电阻，不是 60Ω 就拆终端</td></tr>
+    <tr><td>能上电，CAN 收不到帧</td><td>波特率不对（J1939 是 250k，不是 500k）</td><td>先试 250k</td></tr>
+    <tr><td>能上电，CAN 收不到帧</td><td>车上 ECU 被拆光，总线本来就没数据</td><td>量 C–D 是不是 60Ω；是 60Ω 但没帧 = 真没数据</td></tr>
+    <tr><td>J1708 收不到</td><td>9P 转接线只接了 C/D，F/G 悬空</td><td>换一根全针脚直通的线</td></tr>
+    <tr><td>K 线收不到</td><td>车上没有 K 线，或 K 线被剪断</td><td>量 pin 7 对地电压，应该有 12/24V 上拉</td></tr>
+    <tr><td>数据时好时坏</td><td>9P 座子氧化 / 母端张口</td><td>晃动线束同时看连接状态；清干净抹绝缘脂</td></tr>
+  </tbody>
+</table>
+
+<h2>九、安全红线</h2>
+
+<div class="warn">
+  <b>1. 24V 系统不是 12V。</b>两只 12V 电瓶串联，空载 25V，抛负载瞬态能到 60V 以上。板子前端 SMBJ33A 钳位约 53V、TPS54360 耐 60V，是<b>刚好够用</b>的余量，不要再往上加东西。
+</div>
+<div class="warn">
+  <b>2. 反接会烧。</b>鳄鱼夹红黑接反，D2（SS36）会反向击穿。虽然 D2 挡在前面，但别拿它当保险丝用。接之前先看一眼。
+</div>
+<div class="warn">
+  <b>3. 电瓶正极不要搭铁。</b>鳄鱼夹的红色那头，在没插进母座之前，用绝缘胶带把夹口包上。电瓶正极短到车架上的火花能熔断扳手。
+</div>
+<div class="warn">
+  <b>4. 拆电瓶先拆负极。</b>装的时候先装正极。这是唯一不会打火的顺序。
+</div>
+<div class="warn">
+  <b>5. 板子上的 8 路电压监视分压是 100k/33k。</b>它把总线上每一路都挂了约 133k 到地。对 CAN 总线来说可以忽略，但<b>不要用板子去量 24V 电源</b>——那几路分压是给信号线用的，量程只有约 3.3V × (133/33) ≈ 13V。
+</div>
+
+<h2>十、与板子的配合要点</h2>
+
+<div class="kv">
+  <dt>输入范围</dt><dd>8.6 – 60 V。12V 车（10.5–14.5V）和 24V 车（21–28V）都在范围内，UVLO 约 8.6V（R26 300k / R27 51.1k）</dd>
+  <dt>板内保险</dt><dd>F1 = 1.5A 自恢复。整板稳态约 150 mA，WiFi 发射峰值约 400–500 mA，余量充足</dd>
+  <dt>CAN 终端</dt><dd>R1（J1939）、R2（CANEX）= 120Ω。<b>上车前改成 0Ω 或不贴</b>；台架用外部终端棒</dd>
+  <dt>K 线</dt><dd>R5 = 510Ω 上拉到 VBAT_PROT，与 ST L9637 参考电路一致；L9637D 的 VS 耐 4.5–36V，24V 系统安全</dd>
+  <dt>地</dt><dd>pin 4 / pin 5 板内同网络，<b>两个都接</b></dd>
+  <dt>USB 备用</dt><dd>J4 是 Micro-B，可以单独从 USB 取 5V 跑板子（不接车），适合纯台架调固件</dd>
+</div>
+
+<hr>
+
+<p class="foot">
+  Arctic603 V1.0 · 转接线整备包 HARNESS-1.0 · 2026-12-23<br>
+  针脚定义依据 SAE J1939-13 / SAE J1962；终端电阻与 K 线参数依据 ST L9637 数据手册（Doc ID 1765 Rev 8）
+</p>
+
+</div>
+</body>
+</html>

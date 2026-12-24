@@ -1,0 +1,7 @@
+grid 376 x 256 x 58 = 5.58 M voxels @ 0.25mm  origin(15.00, -10.00, 0.00)
+enclosure 90.5 x 58.0 x 14.0 mm | wall 2.5 | floor 2.0 | lid 2.5
+base  21.3% filled |   230 verts   460 tris | vol   18555.4 mm3 | bbox [17.50 -6.50 0.00]..[108.00 51.50 11.50] | non-manifold 0
+     -> C:\Users\yixuan.sun\WorkBuddy\2026-12-23-09-07-52\Arctic603_v12\hardware\enclosure\stl\Arctic603_V1.2_base.stl  22.5 KB
+lid   16.5% filled |   974 verts  1996 tris | vol   14374.3 mm3 | bbox [17.50 -8.00 7.00]..[108.00 53.00 14.00] | non-manifold 0
+     -> C:\Users\yixuan.sun\WorkBuddy\2026-12-23-09-07-52\Arctic603_v12\hardware\enclosure\stl\Arctic603_V1.2_lid.stl  97.5 KB
+done
