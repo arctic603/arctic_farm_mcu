@@ -12,13 +12,13 @@
 
 | 文件 | 用途 |
 |---|---|
-| `Arctic603_V1.2_fab.zip` | **制板包**：Gerber + 钻孔 + Pos + BOM + 预览图 + DRC/ERC 报告 |
-| `Arctic603_V1.2_jlcpcb_smt.zip` | **嘉立创 SMT 上传包**：Gerber + 钻孔 + BOM + CPL + 下单说明 |
-| `jlc/Arctic603_BOM_V1.2.csv` | 嘉立创 BOM（74 贴装位） |
-| `jlc/Arctic603_CPL_V1.2.csv` | 贴片坐标（Y 轴已翻转，单位 mm） |
-| `source/Arctic603_V1.2_source.zip` | 源码归档（`git archive` 导出，与 tag 一致） |
-| `SHA256SUMS.txt` | 上述文件的 SHA-256 |
-| `RELEASE_NOTES.md` | 本版说明、交付物清单、已知问题 |
+| `v1.2/Arctic603_V1.2_fab.zip` | **制板包**：Gerber + 钻孔 + Pos + BOM + 预览图 + DRC/ERC 报告 |
+| `v1.2/Arctic603_V1.2_jlcpcb_smt.zip` | **嘉立创 SMT 上传包**：Gerber + 钻孔 + BOM + CPL + 下单说明 |
+| `v1.2/jlc/Arctic603_BOM_V1.2.csv` | 嘉立创 BOM（74 贴装位） |
+| `v1.2/jlc/Arctic603_CPL_V1.2.csv` | 贴片坐标（Y 轴已翻转，单位 mm） |
+| `v1.2/source/Arctic603_V1.2_source.zip` | 源码归档（`git archive` 导出，与 tag 一致） |
+| `v1.2/SHA256SUMS.txt` | 上述文件的 SHA-256 |
+| `v1.2/RELEASE_NOTES.md` | 本版说明、交付物清单、已知问题 |
 
 ## 校验
 

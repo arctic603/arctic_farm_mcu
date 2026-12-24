@@ -13,17 +13,17 @@
 | `releases/v1.2/jlc/Arctic603_CPL_V1.2.csv` | 贴片坐标 | SMT 下单 → 上传坐标 |
 | `releases/v1.2/Arctic603_V1.2_fab.zip` | Gerber + 钻孔 + Pos + BOM（含预览与 DRC 报告） | PCB 下单 → 上传 Gerber |
 
-**只做 PCB 打样**：上传 `Arctic603_V1.2_fab.zip` 里的 Gerber + 钻孔即可，不需要 BOM/CPL。
+**只做 PCB 打样**：上传 `releases/v1.2/Arctic603_V1.2_fab.zip` 里的 Gerber + 钻孔即可，不需要 BOM/CPL。
 **PCB + SMT 贴片**：Gerber 用同一个包，另上传 BOM 和 CPL。
 
 ---
 
 ## 2. 下单顺序
 
-1. 嘉立创下单页 → **PCB 打样** → 上传 `Arctic603_V1.2_jlcpcb.zip`
+1. 嘉立创下单页 → **PCB 打样** → 上传 `releases/v1.2/Arctic603_V1.2_fab.zip` 中的 `gerber/` + `drill/`
    - 板层 2 层、板厚 1.6mm、板数 5（或按需）
    - 表面处理建议**有铅喷锡**，手工焊更友好
-2. 同一订单 → **SMT 贴片** → 上传 `Arctic603_BOM_V1.2.csv` + `Arctic603_CPL_V1.2.csv`
+2. 同一订单 → **SMT 贴片** → 上传 `releases/v1.2/jlc/Arctic603_BOM_V1.2.csv` + `releases/v1.2/jlc/Arctic603_CPL_V1.2.csv`
 3. 系统跑 **DFM 检查**（付款后 2~4 小时出结果）→ 重点看 B 面器件方向
 
 ---
