@@ -310,6 +310,6 @@ PLA 唯一的优点是打印极其容易、表面好看。**如果只是桌面�
 - 生成脚本：`hardware/enclosure/gen_enclosure.py`
 - 净空报告：`hardware/enclosure/stl/clearance_report.txt`
 - 构建日志：`hardware/enclosure/stl/build_log.txt`
-- 板卡尺寸：`pcb/Arctic603.kicad_pcb`
+- 板卡尺寸：`hardware/pcb/Arctic603.kicad_pcb`
 - 器件高度依据：KiCad 3D 模型 STEP 实测（见脚本注释）
 - 协议说明：`docs/PROTOCOLS.md`

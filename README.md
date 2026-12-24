@@ -189,55 +189,89 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 
 ```
 .
+├── README.md                  # 本文件（仓库总览）
 ├── BOM.md                     # 物料清单、引脚映射、采购/焊接说明
-├── README.md                  # 本文件
 ├── LICENSE                    # Apache-2.0
-├── docs/
-│   ├── ADAPTER_HARNESS.md     # 转接线整备包（文字版，含针脚映射/检查流程/排查表）
+├── .gitignore
+│
+├── docs/                      # 文档
 │   ├── PROTOCOLS.md           # **协议支持矩阵**（能收什么/不能收什么/引脚映射/ADC 分压/实车验证清单）
 │   ├── ENCLOSURE.md           # **外壳设计方案**（尺寸/净空/3D 打印材料选型/打印参数/装配）
+│   ├── JLC_SMT_ORDER.md       # **嘉立创 SMT 下单说明**（文件清单/补料号清单/下单前检查）
+│   ├── ADAPTER_HARNESS.md     # 转接线整备包（针脚映射/检查流程/排查表）
 │   ├── V1.1_SELECTION.md      # V1.1 选型决策与改版规格
 │   ├── V1.2_SELECTION.md      # V1.2 USB 隔离改版规格（ADuM4160 选型/隔离栅/桥接）
 │   ├── drc_report.json        # 最新 KiCad DRC（--severity-all --schematic-parity）
 │   ├── erc_report.json        # 最新 KiCad ERC
 │   ├── preview/               # 正/反面 PDF、SVG 与 JPG 预览
+│   ├── images/                # 3D 渲染图
 │   └── harness/               # 转接线接线图（A4 可打印 HTML）
-├── hardware/
+│
+├── hardware/                  # 硬件工程
+│   ├── pcb/                   # KiCad 10 工程（原理图 + PCB）
+│   │   ├── Arctic603.kicad_pro
+│   │   ├── Arctic603.kicad_sch
+│   │   ├── Arctic603.kicad_pcb
+│   │   ├── Arctic603_drc_violations.json
+│   │   └── fp-lib-table / sym-lib-table   # 使用 ${KIPRJMOD}/../lib 相对路径
+│   ├── lib/                   # 自建 KiCad 库（Arctic603）
+│   │   ├── Arctic603.kicad_sym
+│   │   ├── Arctic603.pretty/
+│   │   │   ├── OBD_Male_RA_16P.kicad_mod     # OBD-II 16P 90° 弯插公头（4.0mm/8.6mm）
+│   │   │   ├── SWD_POGO_3.kicad_mod          # SWD pogo 测试焊盘
+│   │   │   └── MountingHole_3.2mm.kicad_mod
+│   │   └── 3d/OBD_Male_RA_16P.wrl            # 公头简化 3D 外壳（37.6×17.8mm）
 │   └── enclosure/             # **参数化外壳生成器**（numpy 体素化，无 CAD 依赖）
 │       ├── gen_enclosure.py   # 生成 STL（改尺寸只需改参数区）
 │       ├── diag_views.py      # 三视图 + 装配图渲染
 │       ├── verify_clearance.py# 净空校验（器件 vs 壳）
 │       └── stl/               # 底座/上盖 STL、SVG 尺寸图、预览图、校验报告
-├── fab/                       # 嘉立创投板包
+│
+├── fab/                       # 生产输出（kicad-cli 直接导出，可用脚本复现）
 │   ├── gerber/                # 11 层 Gerber + job 文件
 │   ├── drill/                 # PTH / NPTH 钻孔 + 钻孔报告
 │   ├── pos/                   # SMT 坐标
 │   └── bom/                   # BOM CSV + 网表
-├── dist/                      # 投板压缩包（不入库）
-│   ├── Arctic603_V1.2_fab.zip     # 含 gerber/drill/pos/bom + 预览 + DRC 报告
-│   └── Arctic603_V1.2_jlcpcb.zip  # 嘉立创上传用（gerber + drill 平铺）
-├── lib/                       # 自建 KiCad 库（Arctic603）
-│   ├── Arctic603.kicad_sym
-│   ├── Arctic603.pretty/
-│   │   ├── OBD_Male_RA_16P.kicad_mod     # OBD-II 16P 90° 弯插公头（4.0mm/8.6mm）
-│   │   ├── SWD_POGO_3.kicad_mod          # SWD pogo 测试焊盘
-│   │   └── MountingHole_3.2mm.kicad_mod
-│   └── 3d/OBD_Male_RA_16P.wrl            # 公头简化 3D 外壳（37.6×17.8mm）
-├── tools/
-│   ├── export_v12.ps1         # 一键重导 DRC/ERC/Gerber/Drill/Pos/BOM/Netlist
-│   └── scripts/
-│       ├── router.py          # 布线辅助
-│       └── jlc_bom_cpl.py     # 生成嘉立创 SMT 用的 BOM + CPL 坐标（含 Y 轴翻转/位号展开/一致性校验）
-└── pcb/                       # KiCad 10 工程
-    ├── Arctic603.kicad_pro
-    ├── Arctic603.kicad_sch
-    ├── Arctic603.kicad_pcb
-    ├── fp-lib-table / sym-lib-table   # 使用 ${KIPRJMOD}/../lib 相对路径
+│
+├── releases/                  # **正式版归档**（一版一目录，含校验和）
+│   ├── README.md              # 版本索引
+│   └── v1.2/                  # 当前正式版
+│       ├── RELEASE_NOTES.md   # 本版说明、交付物清单、已知问题
+│       ├── SHA256SUMS.txt     # 全部交付物 SHA-256 校验和
+│       ├── Arctic603_V1.2_fab.zip        # 制板包（Gerber + Drill + Pos + BOM + 预览）
+│       ├── Arctic603_V1.2_jlcpcb_smt.zip # 嘉立创 SMT 上传包
+│       └── jlc/               # 嘉立创 BOM / CPL（可单独上传）
+│
+└── tools/                     # 导出与打包脚本
+    ├── export_v12.ps1         # 一键重导 DRC/ERC/Gerber/Drill/Pos/BOM/Netlist
+    ├── export_all.ps1 / .sh   # 同上（含 PDF/SVG 预览导出）
+    └── scripts/
+        ├── jlc_bom_cpl.py     # 生成嘉立创 BOM + CPL（Y 轴翻转/位号展开/一致性校验）
+        ├── package_release.py # 一键生成 releases/v1.2 全部交付物 + SHA256SUMS
+        └── router.py          # 布线辅助
+```
+
+## 正式版归档
+
+所有交付物按版本归档在 [`releases/`](releases/)，一版一目录，每个版本附 `SHA256SUMS.txt` 校验和。当前正式版：**V1.2** → [`releases/v1.2/`](releases/v1.2/)。
+
+| 交付物 | 用途 |
+|---|---|
+| `releases/v1.2/Arctic603_V1.2_fab.zip` | 制板包：Gerber + Drill + Pos + BOM + 预览图 + DRC 报告 |
+| `releases/v1.2/Arctic603_V1.2_jlcpcb_smt.zip` | 嘉立创 SMT 上传包（Gerber + Drill + BOM + CPL + 下单说明） |
+| `releases/v1.2/jlc/Arctic603_BOM_V1.2.csv` | 嘉立创 BOM（74 贴装位，8 行已带料号） |
+| `releases/v1.2/jlc/Arctic603_CPL_V1.2.csv` | 贴片坐标（Y 轴已翻转，单位 mm） |
+| `releases/v1.2/source/Arctic603_V1.2_source.zip` | 源码归档（`git archive` 导出，与 tag `v1.2` 完全一致） |
+
+一键重新生成全部交付物与校验和：
+
+```bash
+python tools/scripts/package_release.py
 ```
 
 ## 打开与制板
 
-1. **KiCad 10.0+** 打开 `pcb/Arctic603.kicad_pro`（工程库表已使用相对路径，克隆后可直接打开）。
+1. **KiCad 10.0+** 打开 `hardware/pcb/Arctic603.kicad_pro`（工程库表已使用相对路径 `${KIPRJMOD}/../lib`，克隆后可直接打开）。
 2. 最新 DRC（`kicad-cli pcb drc --schematic-parity --refill-zones --all-track-errors`）：**0 violation / 0 unconnected pad / 0 原理图一致性**，见 `docs/drc_report.json`；ERC（`kicad-cli sch erc --severity-all`）：**54 条 warning / 0 error**，逐项性质见下表，均为绘制规范与库管理提示，无电气错误，见 `docs/erc_report.json`。
 
    | 类别 | 条数 | 性质与处置 |
@@ -253,7 +287,7 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 6. 电源适用范围：**12V 与 24V 系统通用**。24V 场景关键是 D1=SMBJ33A + C6 63V 耐压，切勿替换回 50V 电容或更高钳位 TVS。
 7. **U9 需另配 U.FL 天线**（WROOM-02U 是 U.FL 外置天线版本，模块上无 PCB 天线）。推荐 2.4GHz 3dBi FPC 天线 + 1.13mm 同轴线，贴在外壳内壁最高处。
 8. **U10 在 B 面**（底面贴装），回流焊时与其它 B 面器件一并过炉；SOIC-16W 间距 1.27mm，手焊建议拖焊 + 助焊剂。
-9. **嘉立创 SMT 贴片**：`python tools/scripts/jlc_bom_cpl.py` 生成 `dist/jlc/Arctic603_BOM_V1.2.csv` + `Arctic603_CPL_V1.2.csv`（74 个贴装位：Top 69 / Bottom 5，已排除插件件 J1/Y1、焊盘 J5、DNP 件 Y2）。**BOM 里只有 8 行带嘉立创料号，其余需在立创商城逐个补全**——空料号会导致匹配失败。完整下单步骤、补料号清单、手工焊件与下单前检查项见 `dist/jlc/README_嘉立创SMT下单说明.md`。
+9. **嘉立创 SMT 贴片**：`python tools/scripts/jlc_bom_cpl.py` 生成 `releases/v1.2/jlc/Arctic603_BOM_V1.2.csv` + `Arctic603_CPL_V1.2.csv`（74 个贴装位：Top 69 / Bottom 5，已排除插件件 J1/Y1、焊盘 J5、DNP 件 Y2）。**BOM 里只有 8 行带嘉立创料号，其余需在立创商城逐个补全**——空料号会导致匹配失败。完整下单步骤、补料号清单、手工焊件与下单前检查项见 [`docs/JLC_SMT_ORDER.md`](docs/JLC_SMT_ORDER.md)。
 
 ## 固件 / 上位机规划
 

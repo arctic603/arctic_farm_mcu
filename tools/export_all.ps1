@@ -1,8 +1,11 @@
+# Arctic603 一键重导（含 PDF/SVG 预览图）
+# 用法：powershell -ExecutionPolicy Bypass -File tools/export_all.ps1
+# 所有路径相对仓库根目录，克隆到任意位置均可直接运行。
 $ErrorActionPreference = 'Continue'
-$base = "C:\Users\yixuan.sun\WorkBuddy\2026-12-23-09-07-52\Arctic603_v11"
+$base = Split-Path -Parent $PSScriptRoot          # 仓库根目录
 $k    = "F:\Kicad\bin\kicad-cli.exe"
-$pcb  = Join-Path $base "pcb\Arctic603.kicad_pcb"
-$sch  = Join-Path $base "pcb\Arctic603.kicad_sch"
+$pcb  = Join-Path $base "hardware\pcb\Arctic603.kicad_pcb"
+$sch  = Join-Path $base "hardware\pcb\Arctic603.kicad_sch"
 
 function Step($label, [scriptblock]$sb) {
     Write-Output "===== $label ====="
@@ -12,10 +15,10 @@ function Step($label, [scriptblock]$sb) {
 }
 
 Step "DRC" {
-    & $k pcb drc --severity-all --format json -o (Join-Path $base '_drc_final.json') --schematic-parity --refill-zones --save-board --all-track-errors $pcb
+    & $k pcb drc --severity-all --format json -o (Join-Path $base 'docs\drc_report.json') --schematic-parity --refill-zones --save-board --all-track-errors $pcb
 }
 Step "ERC" {
-    & $k sch erc --severity-all --format json -o (Join-Path $base '_erc_final.json') $sch
+    & $k sch erc --severity-all --format json -o (Join-Path $base 'docs\erc_report.json') $sch
 }
 Step "GERBERS" {
     & $k pcb export gerbers -o (Join-Path $base 'fab\gerber') --layers "F.Cu,B.Cu,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,F.Paste,B.Paste,Edge.Cuts,F.Fab,B.Fab" --check-zones --subtract-soldermask $pcb
@@ -33,16 +36,16 @@ Step "NETLIST" {
     & $k sch export netlist --format kicadxml -o (Join-Path $base 'fab\bom\Arctic603.net') $sch
 }
 Step "PDF-FRONT" {
-    & $k pcb export pdf -o (Join-Path $base 'docs\preview\Arctic603_v11.pdf') --mode-single --layers "F.Cu,F.Silkscreen,F.Mask,Edge.Cuts" --subtract-soldermask $pcb
+    & $k pcb export pdf -o (Join-Path $base 'docs\preview\Arctic603_v12_front.pdf') --mode-single --layers "F.Cu,F.Silkscreen,F.Mask,Edge.Cuts" --subtract-soldermask $pcb
 }
 Step "PDF-BOTTOM" {
-    & $k pcb export pdf -o (Join-Path $base 'docs\preview\Arctic603_v11_bottom.pdf') --mode-single --layers "B.Cu,B.Silkscreen,B.Mask,Edge.Cuts" --mirror $pcb
+    & $k pcb export pdf -o (Join-Path $base 'docs\preview\Arctic603_v12_bottom.pdf') --mode-single --layers "B.Cu,B.Silkscreen,B.Mask,Edge.Cuts" --mirror $pcb
 }
 Step "SVG-FRONT" {
-    & $k pcb export svg --mode-single -o (Join-Path $base 'docs\preview\front.svg') --layers "F.Cu,F.Silkscreen,F.Mask,Edge.Cuts" --subtract-soldermask --page-size-mode 2 --exclude-drawing-sheet $pcb
+    & $k pcb export svg --mode-single -o (Join-Path $base 'docs\preview\front_v12.svg') --layers "F.Cu,F.Silkscreen,F.Mask,Edge.Cuts" --subtract-soldermask --page-size-mode 2 --exclude-drawing-sheet $pcb
 }
 Step "SVG-BACK" {
-    & $k pcb export svg --mode-single -o (Join-Path $base 'docs\preview\back.svg') --layers "B.Cu,B.Silkscreen,B.Mask,Edge.Cuts" --subtract-soldermask --mirror --page-size-mode 2 --exclude-drawing-sheet $pcb
+    & $k pcb export svg --mode-single -o (Join-Path $base 'docs\preview\back_v12.svg') --layers "B.Cu,B.Silkscreen,B.Mask,Edge.Cuts" --subtract-soldermask --mirror --page-size-mode 2 --exclude-drawing-sheet $pcb
 }
 
 Write-Output "===== RESULT FILES ====="

@@ -1,8 +1,11 @@
+# Arctic603 一键重导：DRC / ERC / Gerber / Drill / Pos / BOM / Netlist
+# 用法：powershell -ExecutionPolicy Bypass -File tools/export_v12.ps1
+# 所有路径相对仓库根目录，克隆到任意位置均可直接运行。
 $ErrorActionPreference = 'Continue'
-$base = "C:\Users\yixuan.sun\WorkBuddy\2026-12-23-09-07-52\Arctic603_v12"
+$base = Split-Path -Parent $PSScriptRoot          # 仓库根目录
 $k    = "F:\Kicad\bin\kicad-cli.exe"
-$pcb  = Join-Path $base "pcb\Arctic603.kicad_pcb"
-$sch  = Join-Path $base "pcb\Arctic603.kicad_sch"
+$pcb  = Join-Path $base "hardware\pcb\Arctic603.kicad_pcb"
+$sch  = Join-Path $base "hardware\pcb\Arctic603.kicad_sch"
 
 function Step($label, [scriptblock]$sb) {
     Write-Output "===== $label ====="
@@ -11,11 +14,11 @@ function Step($label, [scriptblock]$sb) {
     Write-Output ""
 }
 
-Step "DRC+PARITY" {
-    & $k pcb drc --severity-all --format json -o (Join-Path $base '_drc_r23.json') --schematic-parity --refill-zones --save-board --all-track-errors $pcb
+Step "DRC" {
+    & $k pcb drc --severity-all --format json -o (Join-Path $base 'docs\drc_report.json') --schematic-parity --refill-zones --save-board --all-track-errors $pcb
 }
 Step "ERC" {
-    & $k sch erc --severity-all --format json -o (Join-Path $base '_erc_v12.json') $sch
+    & $k sch erc --severity-all --format json -o (Join-Path $base 'docs\erc_report.json') $sch
 }
 Step "GERBERS" {
     & $k pcb export gerbers -o (Join-Path $base 'fab\gerber') --layers "F.Cu,B.Cu,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,F.Paste,B.Paste,Edge.Cuts,F.Fab,B.Fab" --check-zones --subtract-soldermask $pcb

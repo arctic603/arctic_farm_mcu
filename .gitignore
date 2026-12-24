@@ -33,8 +33,15 @@ docs/**/_*
 tools/scripts/_*
 tools/scripts/w_*
 
-# 投板压缩包（每次重新生成，不入库）
-dist/
-
 # 打包产物
+# dist/ 是工作临时目录（每次重新生成，不入库）
+# releases/ 是正式版归档，必须入库 —— 所以单独放行其中的 zip
+dist/
 *.zip
+!releases/
+!releases/**/*.zip
+
+# 操作系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini

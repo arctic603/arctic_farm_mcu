@@ -21,9 +21,9 @@
 
 输出
 ----
-    dist/jlc/Arctic603_BOM_V1.2.csv
-    dist/jlc/Arctic603_CPL_V1.2.csv
-    dist/Arctic603_V1.2_jlcpcb_smt.zip
+    releases/v1.2/jlc/Arctic603_BOM_V1.2.csv
+    releases/v1.2/jlc/Arctic603_CPL_V1.2.csv
+    releases/v1.2/Arctic603_V1.2_jlcpcb_smt.zip
 """
 import csv
 import os
@@ -33,7 +33,8 @@ import zipfile
 
 # 项目根 = 本文件的上三级
 PRJ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUTDIR = os.path.join(PRJ, "dist", "jlc")
+REL = os.path.join(PRJ, "releases", "v1.2")
+OUTDIR = os.path.join(REL, "jlc")
 
 PCB_H = 45.1          # 板高 mm，用于 Y 翻转
 PCB_W = 105.1
@@ -156,7 +157,7 @@ def main():
             w.writerow([ref, "%.3f" % x, "%.3f" % y, layer, "%.0f" % rot])
 
     # ---------------- 打包 ----------------
-    zip_out = os.path.join(PRJ, "dist", "Arctic603_V1.2_jlcpcb_smt.zip")
+    zip_out = os.path.join(REL, "Arctic603_V1.2_jlcpcb_smt.zip")
     if os.path.exists(zip_out):
         os.remove(zip_out)
     with zipfile.ZipFile(zip_out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:

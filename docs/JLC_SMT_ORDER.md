@@ -1,6 +1,6 @@
 # Arctic603 V1.2 — 嘉立创 SMT 下单说明
 
-> 生成：`python tools/scripts/jlc_bom_cpl.py`　｜　对应 PCB：`pcb/Arctic603.kicad_pcb`（DRC 0 violation）
+> 生成：`python tools/scripts/jlc_bom_cpl.py`　｜　对应 PCB：`hardware/pcb/Arctic603.kicad_pcb`（DRC 0 violation）
 
 ---
 
@@ -8,12 +8,12 @@
 
 | 文件 | 用途 | 上传位置 |
 |---|---|---|
-| `dist/Arctic603_V1.2_jlcpcb_smt.zip` | **总包**（gerber + drill + BOM + CPL + 本说明） | 备存 |
-| `dist/jlc/Arctic603_BOM_V1.2.csv` | 物料清单 | SMT 下单 → 上传 BOM |
-| `dist/jlc/Arctic603_CPL_V1.2.csv` | 贴片坐标 | SMT 下单 → 上传坐标 |
-| `dist/Arctic603_V1.2_jlcpcb.zip` | 纯 Gerber + 钻孔（只做板用） | PCB 下单 → 上传 Gerber |
+| `releases/v1.2/Arctic603_V1.2_jlcpcb_smt.zip` | **总包**（gerber + drill + BOM + CPL + 本说明） | 备存 |
+| `releases/v1.2/jlc/Arctic603_BOM_V1.2.csv` | 物料清单 | SMT 下单 → 上传 BOM |
+| `releases/v1.2/jlc/Arctic603_CPL_V1.2.csv` | 贴片坐标 | SMT 下单 → 上传坐标 |
+| `releases/v1.2/Arctic603_V1.2_fab.zip` | Gerber + 钻孔 + Pos + BOM（含预览与 DRC 报告） | PCB 下单 → 上传 Gerber |
 
-**只做 PCB 打样**：上传 `Arctic603_V1.2_jlcpcb.zip` 即可，不需要 BOM/CPL。
+**只做 PCB 打样**：上传 `Arctic603_V1.2_fab.zip` 里的 Gerber + 钻孔即可，不需要 BOM/CPL。
 **PCB + SMT 贴片**：Gerber 用同一个包，另上传 BOM 和 CPL。
 
 ---

@@ -1,7 +1,7 @@
 # Arctic603 V1.2 — 协议支持矩阵
 
 > 本文回答一个很实际的问题：**这块板子到底能收发什么、不能收发什么、哪些要等固件。**
-> 所有引脚/网络对应关系均从 `pcb/Arctic603.kicad_sch` 导出的 XML 网表逐条核对，不是凭印象写的。
+> 所有引脚/网络对应关系均从 `hardware/pcb/Arctic603.kicad_sch` 导出的 XML 网表逐条核对，不是凭印象写的。
 
 ---
 
@@ -227,8 +227,8 @@ MCU 的 ADC1 以 **10 Hz** 轮询，只做「电平是否异常」判断（总�
 
 ## 10. 参考
 
-- 原理图：`pcb/Arctic603.kicad_sch`
-- PCB：`pcb/Arctic603.kicad_pcb`
+- 原理图：`hardware/pcb/Arctic603.kicad_sch`
+- PCB：`hardware/pcb/Arctic603.kicad_pcb`
 - 物料清单：`BOM.md`
 - V1.2 改版规格：`docs/V1.2_SELECTION.md`
 - 外壳设计：`docs/ENCLOSURE.md`
