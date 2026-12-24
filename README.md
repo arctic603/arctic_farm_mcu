@@ -225,7 +225,9 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 │   └── 3d/OBD_Male_RA_16P.wrl            # 公头简化 3D 外壳（37.6×17.8mm）
 ├── tools/
 │   ├── export_v12.ps1         # 一键重导 DRC/ERC/Gerber/Drill/Pos/BOM/Netlist
-│   └── scripts/               # 改版与校验脚本
+│   └── scripts/
+│       ├── router.py          # 布线辅助
+│       └── jlc_bom_cpl.py     # 生成嘉立创 SMT 用的 BOM + CPL 坐标（含 Y 轴翻转/位号展开/一致性校验）
 └── pcb/                       # KiCad 10 工程
     ├── Arctic603.kicad_pro
     ├── Arctic603.kicad_sch
@@ -251,6 +253,7 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 6. 电源适用范围：**12V 与 24V 系统通用**。24V 场景关键是 D1=SMBJ33A + C6 63V 耐压，切勿替换回 50V 电容或更高钳位 TVS。
 7. **U9 需另配 U.FL 天线**（WROOM-02U 是 U.FL 外置天线版本，模块上无 PCB 天线）。推荐 2.4GHz 3dBi FPC 天线 + 1.13mm 同轴线，贴在外壳内壁最高处。
 8. **U10 在 B 面**（底面贴装），回流焊时与其它 B 面器件一并过炉；SOIC-16W 间距 1.27mm，手焊建议拖焊 + 助焊剂。
+9. **嘉立创 SMT 贴片**：`python tools/scripts/jlc_bom_cpl.py` 生成 `dist/jlc/Arctic603_BOM_V1.2.csv` + `Arctic603_CPL_V1.2.csv`（74 个贴装位：Top 69 / Bottom 5，已排除插件件 J1/Y1、焊盘 J5、DNP 件 Y2）。**BOM 里只有 8 行带嘉立创料号，其余需在立创商城逐个补全**——空料号会导致匹配失败。完整下单步骤、补料号清单、手工焊件与下单前检查项见 `dist/jlc/README_嘉立创SMT下单说明.md`。
 
 ## 固件 / 上位机规划
 
