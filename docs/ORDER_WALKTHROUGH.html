@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arctic603 V1.3 — 嘉立创下单操作指南（新手版）</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1a1d21; --ink2:#4a5158; --ink3:#7b848d;
+    --line:#e3e7ec; --brand:#0a84ff; --brand-d:#0066d6;
+    --ok:#12a150; --warn:#d97706; --warnbg:#fff8eb; --danger:#d92d20; --dangerbg:#fef3f2;
+    --step:#eef4ff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:0 0 80px;
+    background:var(--bg); color:var(--ink);
+    font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 20px;}
+  header{
+    background:linear-gradient(135deg,#0a84ff 0%,#0061d5 100%);
+    color:#fff; padding:44px 0 38px; margin-bottom:28px;
+  }
+  header .wrap{padding:0 20px;}
+  header h1{margin:0 0 10px; font-size:27px; line-height:1.35; font-weight:700; letter-spacing:-.3px;}
+  header p{margin:0; opacity:.92; font-size:15px;}
+  .meta{display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:18px; font-size:13.5px; opacity:.9;}
+  .meta span{white-space:nowrap;}
+
+  h2{
+    font-size:20px; font-weight:700; margin:38px 0 14px; padding-bottom:9px;
+    border-bottom:2px solid var(--line); letter-spacing:-.2px;
+  }
+  h2 .num{
+    display:inline-block; width:27px; height:27px; line-height:27px; text-align:center;
+    background:var(--brand); color:#fff; border-radius:7px; font-size:15px;
+    margin-right:10px; vertical-align:2px;
+  }
+  h3{font-size:16.5px; font-weight:700; margin:24px 0 9px; color:var(--ink);}
+  p{margin:10px 0;}
+  .muted{color:var(--ink3); font-size:14px;}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:20px 22px; margin:14px 0;
+  }
+  .card.tight{padding:16px 18px;}
+
+  .notice{
+    border-radius:10px; padding:14px 18px; margin:16px 0; font-size:14.5px;
+    border-left:4px solid;
+  }
+  .notice b{display:block; margin-bottom:4px; font-size:14.5px;}
+  .notice.ok{background:#f0fdf4; border-color:var(--ok);}
+  .notice.warn{background:var(--warnbg); border-color:var(--warn);}
+  .notice.danger{background:var(--dangerbg); border-color:var(--danger);}
+  .notice.info{background:#eff6ff; border-color:var(--brand);}
+
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:14.5px; background:#fff;}
+  th,td{border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top;}
+  th{background:#f2f5f9; font-weight:600; font-size:13.5px; color:var(--ink2);}
+  td.k{white-space:nowrap; font-weight:600; color:var(--ink2); width:34%;}
+  tr:nth-child(even) td{background:#fbfcfd;}
+
+  code{
+    font-family:"SF Mono",Consolas,"Cascadia Code",monospace;
+    background:#eef1f5; padding:1.5px 6px; border-radius:5px;
+    font-size:13.5px; color:#b3306a;
+  }
+  .file{
+    font-family:"SF Mono",Consolas,monospace; font-size:13.5px;
+    background:#eef1f5; padding:2px 7px; border-radius:5px; color:#1a1d21;
+    word-break:break-all;
+  }
+
+  ol.steps{counter-reset:s; list-style:none; padding:0; margin:16px 0;}
+  ol.steps > li{
+    position:relative; padding:0 0 22px 46px; margin:0;
+  }
+  ol.steps > li::before{
+    counter-increment:s; content:counter(s);
+    position:absolute; left:0; top:1px;
+    width:30px; height:30px; line-height:30px; text-align:center;
+    background:var(--brand); color:#fff; border-radius:50%;
+    font-size:14.5px; font-weight:700;
+  }
+  ol.steps > li::after{
+    content:""; position:absolute; left:14.5px; top:34px; bottom:4px;
+    width:2px; background:var(--line);
+  }
+  ol.steps > li:last-child::after{display:none;}
+  ol.steps > li > b{font-size:16px; display:block; margin-bottom:5px;}
+
+  ul.checks{list-style:none; padding:0; margin:12px 0;}
+  ul.checks li{
+    padding:7px 0 7px 30px; position:relative; font-size:14.5px;
+    border-bottom:1px dashed var(--line);
+  }
+  ul.checks li:last-child{border-bottom:none;}
+  ul.checks li::before{
+    content:""; position:absolute; left:0; top:11px;
+    width:17px; height:17px; border:1.8px solid #c3cbd4; border-radius:4px; background:#fff;
+  }
+
+  .tag{
+    display:inline-block; padding:1px 8px; border-radius:20px;
+    font-size:12.5px; font-weight:600; vertical-align:1px;
+  }
+  .tag.must{background:#fee2e2; color:#b91c1c;}
+  .tag.opt{background:#e0e7ff; color:#4338ca;}
+  .tag.done{background:#dcfce7; color:#15803d;}
+
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media(max-width:680px){ .two{grid-template-columns:1fr;} }
+
+  footer{
+    margin-top:48px; padding-top:22px; border-top:1px solid var(--line);
+    color:var(--ink3); font-size:13px; text-align:center;
+  }
+  @media print{
+    body{background:#fff; padding:0;}
+    header{background:#0a84ff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .card,.notice{break-inside:avoid;}
+    h2{break-after:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Arctic603 V1.3 — 嘉立创下单操作指南</h1>
+    <p>第一次投板也能照着走完。共 <b>2 笔订单</b>：PCB 制板 + SMT 贴片。</p>
+    <div class="meta">
+      <span>板子尺寸 105.1 × 45.1 mm</span>
+      <span>2 层 · 1.6 mm · 1 oz</span>
+      <span>80 个贴片器件（Top 71 / Bottom 9）</span>
+      <span>版本 V1.3</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ 0. 先搞懂 ============ -->
+  <h2>先搞懂：你要下两笔单</h2>
+
+  <p>嘉立创的 PCB 打样和 SMT 贴片是<b>两个独立订单</b>，不能一单全包含。顺序是：</p>
+
+  <div class="card">
+    <div class="two">
+      <div>
+        <b style="color:var(--brand)">第 1 笔：PCB 制板</b>
+        <p class="muted" style="margin:6px 0 0">只做"光板"——没有元件的绿色电路板。上传 Gerber + 钻孔文件。</p>
+      </div>
+      <div>
+        <b style="color:var(--brand)">第 2 笔：SMT 贴片</b>
+        <p class="muted" style="margin:6px 0 0">把 80 个贴片元件焊到光板上。上传 BOM + 坐标文件。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice info">
+    <b>最省事的联动方式</b>
+    下 PCB 单时，在表单里把「是否 SMT 贴片」勾成<b>需要</b>。这样 PCB 审核通过后，系统会自动把两单关联起来，贴片单不用重新上传 Gerber。
+  </div>
+
+  <!-- ============ 1. 准备文件 ============ -->
+  <h2><span class="num">1</span>准备 3 个文件</h2>
+
+  <p>全部在 <code>F:\farmer\releases\v1.3\</code> 目录下：</p>
+
+  <table>
+    <tr>
+      <th style="width:52%">文件</th>
+      <th>用在哪一步</th>
+    </tr>
+    <tr>
+      <td><span class="file">Arctic603_V1.3_gerber_only.zip</span><br><span class="muted">353 KB，15 个文件，已扁平化</span></td>
+      <td>第 2 步 · PCB 下单上传</td>
+    </tr>
+    <tr>
+      <td><span class="file">jlc\Arctic603_BOM_V1.3.csv</span><br><span class="muted">50 行 / 80 器件，料号全填</span></td>
+      <td>第 4 步 · SMT 下单上传</td>
+    </tr>
+    <tr>
+      <td><span class="file">jlc\Arctic603_CPL_V1.3.csv</span><br><span class="muted">80 行坐标，T/B 分面</span></td>
+      <td>第 4 步 · SMT 下单上传</td>
+    </tr>
+  </table>
+
+  <div class="notice ok">
+    <b>已经帮你校验过了</b>
+    BOM 与坐标文件的 80 个位号<b>完全对齐</b>（无多、无漏），料号 0 缺失，角度全部是 0/90/180/270 的标准值，板面标记统一用 T/B。<b>不需要再改任何东西，直接上传。</b>
+  </div>
+
+  <div class="notice warn">
+    <b>注意：这个包和总包不是一回事</b>
+    <code>Arctic603_V1.3_jlcpcb_smt.zip</code> 是归档总包（gerber 和 drill 分在两个子文件夹里）。下单请用上面那个 <b>gerber_only</b>——所有文件平铺在压缩包根目录，嘉立创解析最稳。
+  </div>
+
+  <!-- ============ 2. PCB 下单 ============ -->
+  <h2><span class="num">2</span>下 PCB 制板单</h2>
+
+  <ol class="steps">
+
+    <li>
+      <b>注册 / 登录</b>
+      打开 <code>https://www.jlc.com</code>（深圳嘉立创官网）。<br>
+      如果你有嘉立创 EDA 账号，可以直接用它登录，不用重复注册。
+    </li>
+
+    <li>
+      <b>进入下单页</b>
+      左侧菜单找到 <b>「电子产业」→「PCB/FPC订单」→「计价/下单」</b>。<br>
+      <span class="muted">有的版本叫「PCB 在线下单」或「上传 PCB/FPC 下单」，是同一个入口。</span>
+    </li>
+
+    <li>
+      <b>上传文件</b>
+      把 <span class="file">Arctic603_V1.3_gerber_only.zip</span> 拖进上传框。<br>
+      等系统解析（一般 10~40 秒）。解析完会显示板子预览图和自动识别的尺寸。
+      <div class="notice warn" style="margin-top:10px">
+        <b>核对这一项</b>
+        系统识别的尺寸应该是 <b>105.10 × 45.10 mm</b>。如果显示别的数字，说明压缩包不对，停下来找我。
+      </div>
+    </li>
+
+    <li>
+      <b>填写工艺参数</b>
+      按下面这张表逐项填，<b>不要自己发挥</b>：
+      <table>
+        <tr><th style="width:36%">参数</th><th>填什么</th></tr>
+        <tr><td class="k">板材类别</td><td>FR-4</td></tr>
+        <tr><td class="k">板子尺寸</td><td>自动带出 <b>10.51 × 4.51 cm</b>（嘉立创用 cm 显示，就是 105.1 × 45.1 mm，不用手改）</td></tr>
+        <tr><td class="k">板子数量</td><td><b>5</b>（第一次建议 5 片，留 1~2 片备用）</td></tr>
+        <tr><td class="k">板子层数</td><td>2 层</td></tr>
+        <tr><td class="k">成品板厚</td><td>1.6 mm</td></tr>
+        <tr><td class="k">外层铜厚</td><td>1 盎司（35 µm）</td></tr>
+        <tr><td class="k">阻焊颜色</td><td>绿色</td></tr>
+        <tr><td class="k">字符颜色</td><td>白色</td></tr>
+        <tr><td class="k">焊盘喷镀</td><td><b>有铅喷锡</b>（手工补焊友好，便宜）；要更好就选沉金</td></tr>
+        <tr><td class="k">阻焊覆盖 / 过孔处理</td><td><b>过孔盖油</b></td></tr>
+        <tr><td class="k">最小孔径</td><td>0.2 mm 档（本板最小 0.20 mm，够用）</td></tr>
+        <tr><td class="k">线路测试</td><td>AOI 全测 + 飞针全测</td></tr>
+        <tr><td class="k">拼板款数 / 出货方式</td><td>1 款 / 单片</td></tr>
+        <tr><td class="k">是否 SMT 贴片</td><td><b>需要</b> <span class="tag must">关键</span></td></tr>
+        <tr><td class="k">是否开钢网</td><td><b>需要</b>（贴片必须用钢网印锡膏）</td></tr>
+        <tr><td class="k">确认生产稿</td><td><b>需要（3 元）</b> <span class="tag must">第一次强烈建议</span></td></tr>
+      </table>
+    </li>
+
+    <li>
+      <b>交期</b>
+      选普通交期（48 小时）就行。加急会加钱，第一次没必要。
+    </li>
+
+    <li>
+      <b>提交 → 等审核 → 付款</b>
+      提交后一般 30 分钟 ~ 2 小时出审核结果。<br>
+      去左侧 <b>「PCB/FPC订单」</b> 列表，状态变成 <b>「待付款」</b> 时点「确认」付款。<br>
+      <span class="muted">审核期间如果工程师觉得有问题，会主动联系你——保持微信/手机畅通。</span>
+    </li>
+
+  </ol>
+
+  <!-- ============ 3. 确认生产稿 ============ -->
+  <h2><span class="num">3</span>确认生产稿（付款后 2~3 小时）</h2>
+
+  <p>付款后工程师会把正式生产文件回传，你需要看一眼再点确认。这是<b>唯一一次能拦住工厂做错板的机会</b>。</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">你要检查的 4 件事</h3>
+    <ul class="checks">
+      <li>切到 <b>3D 仿真图</b>，看外形是不是长方形、比例对不对（105 × 45，很扁长）</li>
+      <li>看四个角有没有缺角、板边有没有多余线条</li>
+      <li>切到 <b>顶层 / 底层</b>，确认元件焊盘位置和你设计的一致</li>
+      <li>确认没有提示"边框缺失""钻孔异常"之类告警</li>
+    </ul>
+    <p class="muted" style="margin-bottom:0">都对 → 勾「没问题，我已仔细查看过实物图」→ 点确认。<br>有偏差 → 勾「有问题」，上传说明，工程师会改。</p>
+  </div>
+
+  <div class="notice info">
+    <b>看不懂怎么办</b>
+    直接勾「没问题」也行——你的 Gerber 是从 KiCad 正规导出的，DRC 已经 0 违规。生产稿确认主要是防"板子做错尺寸"，而我们尺寸已经核过。真出问题的概率很低。
+  </div>
+
+  <!-- ============ 4. SMT 下单 ============ -->
+  <h2><span class="num">4</span>下 SMT 贴片单</h2>
+
+  <p>PCB 审核通过后，左侧菜单进 <b>「SMT订单」→「在线下 SMT 订单」</b>。</p>
+
+  <ol class="steps">
+
+    <li>
+      <b>关联 PCB 订单</b>
+      如果第 2 步勾了「需要 SMT」，这里会直接带出你的板子。没带出就手动选对应订单。
+    </li>
+
+    <li>
+      <b>上传 BOM 和坐标文件</b>
+      分别上传：
+      <div style="margin-top:8px">
+        <div>· <span class="file">Arctic603_BOM_V1.3.csv</span>　→ 选「BOM 清单」</div>
+        <div>· <span class="file">Arctic603_CPL_V1.3.csv</span>　→ 选「坐标文件」</div>
+      </div>
+    </li>
+
+    <li>
+      <b>等系统做 BOM 匹配</b>
+      这是最容易卡住的一步，看第 5 节。
+    </li>
+
+    <li>
+      <b>确认钢网和工艺边</b>
+      嘉立创会自动加工艺边和 MARK 点（这是正常的，不改你的板子）。钢网选常规带框即可。
+    </li>
+
+    <li>
+      <b>付款</b>
+      贴片单单独付款。费用构成：<b>元件费 + 钢网费 + 贴片加工费 + 运费</b>。
+    </li>
+
+  </ol>
+
+  <!-- ============ 5. BOM 匹配 ============ -->
+  <h2><span class="num">5</span>BOM 匹配结果怎么处理（重点）</h2>
+
+  <div class="notice danger">
+    <b>先知道一件事：贴片库 ≠ 立创商城</b>
+    我给你的 50 个料号是在<b>立创商城</b>逐个查证过"能买到"的。但嘉立创 SMT 用的是另一套<b>贴片库</b>，两边库存和价格独立。<br>
+    所以下单时<b>一定会有一部分料号被标成"需采购"或"不在贴片库"</b>——这是正常的，不是料号错了。
+  </div>
+
+  <h3>匹配结果通常分三种颜色，分别这样处理</h3>
+
+  <table>
+    <tr>
+      <th style="width:20%">系统显示</th>
+      <th style="width:38%">含义</th>
+      <th>你怎么做</th>
+    </tr>
+    <tr>
+      <td><b style="color:var(--ok)">绿色 / 已匹配</b></td>
+      <td>贴片库有现货，直接能用</td>
+      <td>不用管，自动带出价格和库存</td>
+    </tr>
+    <tr>
+      <td><b style="color:var(--warn)">黄色 / 需采购</b></td>
+      <td>贴片库没现货，工厂要临时去采</td>
+      <td>一般能下单，但会<b>加价 + 延长交期</b>（常多 3~7 天）。看总价能不能接受</td>
+    </tr>
+    <tr>
+      <td><b style="color:var(--danger)">红色 / 无法匹配</b></td>
+      <td>这个料号在贴片库里找不到</td>
+      <td><b>必须处理</b>，见下面的办法</td>
+    </tr>
+  </table>
+
+  <h3>遇到红色"无法匹配"怎么办</h3>
+
+  <div class="card tight">
+    <ol style="margin:0; padding-left:22px;">
+      <li><b>先看它是不是"同规格可替代"</b>——比如某个 0805 10k 电阻匹配不上，换一个同规格 0805 10k 的 C 编号即可，阻容件完全通用。</li>
+      <li><b>IC 不能随便换</b>——U1 STM32F105、U10 ADuM4160 这种必须原厂原型号，匹配不上就联系客服问替代料号。</li>
+      <li><b>最省事的兜底方案</b>：把这些器件从 SMT 单里剔除（BOM 里删掉那几行、坐标文件里也删掉），改成<b>自己买料手工焊</b>。SMD 的 0805/0402 手工焊不难，SOIC/SOP 也能拖锡。</li>
+      <li><b>实在搞不定就找客服</b>：工作日 9:00-18:00，下单页左上角「专属客服」点进去，把 BOM 发过去，他们会告诉你对应贴片料号。这是官方服务，不用不好意思。</li>
+    </ol>
+  </div>
+
+  <div class="notice warn">
+    <b>重点盯这几个器件</b>
+    第一次下单，建议把这 5 个的匹配结果逐个核对一遍，因为它们贵或者难替代：<br>
+    <b>U1</b> STM32F105RCT6（C8345）· <b>U9</b> ESP32-C3-WROOM-02U（C2926676）· <b>U10</b> ADuM4160BRWZ（C7519）· <b>U7</b> TPS54360DDAR（C44377）· <b>J4</b> Type-C 16P（C165948）
+  </div>
+
+  <!-- ============ 6. 自购件 ============ -->
+  <h2><span class="num">6</span>别忘了自购件</h2>
+
+  <p>SMT 只贴 80 个贴片器件。<b>下面这些必须自己另外买</b>，否则板子回来了装不完整：</p>
+
+  <table>
+    <tr><th style="width:14%">位号</th><th style="width:32%">器件</th><th>关键提醒</th></tr>
+    <tr>
+      <td class="k">J1</td>
+      <td>OBD-II 16 pin 公头（直插）</td>
+      <td><b style="color:var(--danger)">必须买 Type B（24V 版）</b>。买成普通 Type A 会插不进 24V 母座</td>
+    </tr>
+    <tr>
+      <td class="k">Y1</td>
+      <td>8 MHz 晶振，HC-49S 立式</td>
+      <td>手工焊，注意两只脚别焊反（其实晶振不分正反，但要焊正位置）</td>
+    </tr>
+    <tr>
+      <td class="k">—</td>
+      <td>2.54 mm 跳线帽 × 1</td>
+      <td>短接 J7 用来进 DFU 烧写模式</td>
+    </tr>
+    <tr>
+      <td class="k">—</td>
+      <td>SWD 调试线（3.3V / SWCLK / SWDIO / GND）</td>
+      <td>配 J5 四针 pogo；也可以先不用，Type-C 就能烧写</td>
+    </tr>
+  </table>
+
+  <div class="notice info">
+    <b>J5 / J6 / J7 不用买</b>
+    它们是 PCB 上的裸焊盘和焊锡跳线，不是实体元件。J6 是三针 pogo 焊盘，配弹簧针测试夹用。
+  </div>
+
+  <!-- ============ 7. 收到板子 ============ -->
+  <h2><span class="num">7</span>收到板子后先做 3 件事</h2>
+
+  <ol class="steps">
+    <li>
+      <b>目视验板</b>
+      看有没有明显刮伤、缺铜、阻焊起泡。对比板子尺寸是不是 105 × 45。
+    </li>
+    <li>
+      <b>查关键器件方向</b>
+      重点看 <b>U10（ADuM4160，SOIC-16W）</b> 的缺口方向——这个方向焊错了会直接短路。<br>
+      <span class="muted">嘉立创 DFM 结果里会标出所有 B 面器件的方向图，可以对着核。</span>
+    </li>
+    <li>
+      <b>先不焊 J1，先做通电测试</b>
+      用 Type-C 供电（5V），量一下 +3V3 和 +5V 有没有出来。电源正常再往下走。
+    </li>
+  </ol>
+
+  <div class="notice ok">
+    <b>烧写方式（这次改板的核心目的）</b>
+    Type-C 插上 → 按住 SW2 复位键 → 短接 J7（跳线帽）→ 松开 SW2 → 拔掉 J7 → 电脑会识别到 <code>STM32 BOOTLOADER</code>（VID 0483 / PID DF11）→ 用 STM32CubeProgrammer 或 dfu-util 直接烧写。<b>全程不需要 ST-Link。</b>
+  </div>
+
+  <!-- ============ 8. 避坑 ============ -->
+  <h2><span class="num">8</span>第一次下单最容易踩的 6 个坑</h2>
+
+  <div class="card">
+    <table>
+      <tr style="background:#f2f5f9"><th>坑</th><th>怎么避</th></tr>
+      <tr>
+        <td><b>板子超过 100 mm，用不了免费打样券</b></td>
+        <td>本板 105.1 mm，<b>免费券不适用</b>，正常付费。别看到不能用券就以为操作错了</td>
+      </tr>
+      <tr>
+        <td><b>坐标原点对不上，元件全偏移</b></td>
+        <td>我们的 CPL 原点是板子左下角，与 Gerber 一致，<b>不用改</b>。但如果你在别处重新导出过，一定要用同一个原点</td>
+      </tr>
+      <tr>
+        <td><b>B 面元件方向反了</b></td>
+        <td>付款后 2~4 小时看 DFM 结果，重点核对 U10。方向错了要赶在生产前反馈</td>
+      </tr>
+      <tr>
+        <td><b>BOM 和坐标文件位号不一致</b></td>
+        <td>已经校验过完全一致，别自己手动改其中一个</td>
+      </tr>
+      <tr>
+        <td><b>把归档总包当成下单包上传</b></td>
+        <td>用 <span class="file">gerber_only.zip</span>，那个是平铺的</td>
+      </tr>
+      <tr>
+        <td><b>忘了买 J1 和 Y1</b></td>
+        <td>板子回来没晶振不工作、没 OBD 座插不上车，见第 6 节</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ============ 9. 下单前勾选 ============ -->
+  <h2><span class="num">9</span>下单前最后勾一遍</h2>
+
+  <div class="card">
+    <ul class="checks">
+      <li>上传的是 <span class="file">Arctic603_V1.3_gerber_only.zip</span>，不是总包</li>
+      <li>系统识别尺寸 = <b>105.10 × 45.10 mm</b></li>
+      <li>层数 2 / 板厚 1.6 / 铜厚 1 oz / 阻焊绿 / 字符白</li>
+      <li>数量 5 片 / 单片出货 / 1 款板</li>
+      <li>PCB 单里勾了「需要 SMT 贴片」+「需要钢网」</li>
+      <li>勾了「确认生产稿」（3 元）</li>
+      <li>SMT 单上传的是 <span class="file">Arctic603_BOM_V1.3.csv</span> + <span class="file">Arctic603_CPL_V1.3.csv</span></li>
+      <li>红色无法匹配的料号已处理（换料号 / 剔除自焊 / 找客服）</li>
+      <li>另外下单买了 <b>J1 Type B</b> 和 <b>Y1 8MHz 晶振</b></li>
+    </ul>
+  </div>
+
+  <footer>
+    Arctic603 V1.3 · 嘉立创下单操作指南<br>
+    <span class="muted">配套技术说明见 <code>docs/JLC_SMT_ORDER.md</code>　·　源文件 <code>hardware/pcb/Arctic603.kicad_pcb</code></span>
+  </footer>
+
+</div>
+</body>
+</html>
