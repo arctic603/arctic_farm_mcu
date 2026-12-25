@@ -1,8 +1,8 @@
 # Arctic603 V1.2 交付物 SHA-256 校验和
 # 校验：certutil -hashfile <文件> SHA256  或  sha256sum -c SHA256SUMS.txt
 46c649d9092aaac438d981d10956c34b90056433cc5847991ee8fd09420fa42f  Arctic603_V1.2_fab.zip
-19148695fac062b3840b122fdaf1ebe22b590e717df5626954beac12a59e91c7  Arctic603_V1.2_jlcpcb_smt.zip
+856ee9646491107b13e5fd49b10b9d10cb2ca3d4165ebe9aee5c232f103ec4d3  Arctic603_V1.2_jlcpcb_smt.zip
 257bc84ad2a1c465a79f7e3f644f14bc6612c258f6857c9dc4b252d6c2f5f374  RELEASE_NOTES.md
 7350b1c490812118aba1ad98d4693ef2f99c299c09d682e40d13a087d04d4be3  jlc/Arctic603_BOM_V1.2.csv
 4157ddf169dda883c3782f35287833eddf214b92d47cc37a2535c4281f6673ec  jlc/Arctic603_CPL_V1.2.csv
-9b91ea72935432705de17fb373d344d2f26ea2bb95ff5a8a7bfefe0ddb2091e3  source/Arctic603_V1.2_source.zip
+65fcb99e6e88e7f6f2e1e0f4ca2894c8dbc6a02f2384a8a9aac2eee772deb3e2  source/Arctic603_V1.2_source.zip
