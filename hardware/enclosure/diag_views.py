@@ -169,7 +169,7 @@ def assembly(path, vb, fb, vl, fl, size=1500, hfrac=0.68):
                  (215, 105, 45, 255) if side == "A" else (150, 60, 160, 255))
     draw_mesh(vl, fl, 96, (0.52, 0.60, 0.80))
 
-    dr.text((90, 14), "Arctic603 V1.2 — 装配等轴测（上盖半透明）", fill=(20, 20, 30), font=F(28))
+    dr.text((90, 14), "Arctic603 Ridge (REV2) — 装配等轴测（上盖半透明）", fill=(20, 20, 30), font=F(28))
     dr.text((90, 50), "绿=PCB   橙=A面器件   紫=B面器件   灰=底座   蓝=上盖   J1/J4 仅显示壳内段",
             fill=(90, 90, 100), font=F(19))
     bar = 20 * sc
@@ -190,7 +190,7 @@ if __name__ == "__main__":
             vl, fl = v, f
         for view in ("top", "front", "side"):
             p = os.path.join(OUT, "diag_%s_%s.jpg" % (name, view))
-            ortho(p, v, f, view, title="Arctic603 V1.2 %s" % name)
+            ortho(p, v, f, view, title="Arctic603 Ridge (REV2) %s" % name)
             print("ok", p)
     p = os.path.join(OUT, "assembly.jpg")
     assembly(p, vb, fb, vl, fl)

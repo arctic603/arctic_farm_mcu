@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-外壳 / PCB 净空校验
-------------------
+Arctic603 Ridge (REV2) 外壳 / PCB 净空校验
+------------------------------------------
 逐项检查外壳与板上器件是否干涉，输出可直接放进文档的表格。
 """
 import sys, os
@@ -47,10 +47,10 @@ def w(s=""):
     lines.append(s)
 
 
-w("Arctic603 V1.2 外壳净空校验")
+w("Arctic603 Ridge (REV2) 外壳净空校验")
 w("=" * 78)
-w("外壳 %.1f x %.1f x %.1f mm   壁厚 %.1f   底板 %.1f   盖板 %.1f"
-  % (G.CX1 - G.CX0, G.CY1 - G.CY0, G.CZ1, G.T, G.FLOOR_T, G.CZ1 - G.LID_Z0))
+w("外壳 %.1f x %.1f x %.1f mm   壁厚 %.1f   底板 %.1f   分型面 z=%.1f   面板 z=%.1f"
+  % (G.CX1 - G.CX0, G.CY1 - G.CY0, G.CZ1, G.T, G.FLOOR_T, G.LID_Z0, G.TOP_Z))
 w("PCB  z %.2f..%.2f   内腔 x %.2f..%.2f  y %.2f..%.2f  z %.2f..%.2f"
   % (G.PCB_Z0, G.PCB_Z1, G.IX0, G.IX1, G.IY0, G.IY1, G.FLOOR_T, G.LID_Z0))
 w()
@@ -103,14 +103,24 @@ w("  板尾 x=%.2f  右端壁内面 x=%.2f  间隙 %.2f"
 w()
 
 # --- 3. 开孔对齐 ---
-w("[4] 开孔对齐")
-for i, (lx, ly) in enumerate(G.LED_POS, 1):
-    w("  LED%d 孔心 (%.2f, %.2f) r=%.2f  -> 覆盖 x %.2f..%.2f  y %.2f..%.2f"
-      % (i, lx, ly, G.LED_R, lx - G.LED_R, lx + G.LED_R, ly - G.LED_R, ly + G.LED_R))
+w("[4] 导光条槽 / 按键孔 / 铭牌凹槽 对齐")
+lx0, lx1, ly0, ly1 = G.LIGHTBAR
+w("  导光条槽 x %.1f..%.1f  y %.1f..%.1f（%.1f x %.1f mm，贯穿框架 %.1f mm）"
+  % (lx0, lx1, ly0, ly1, lx1 - lx0, ly1 - ly0, G.FRAME_TOP - G.LID_Z0))
+for i, (px, py) in enumerate(G.LED_POS, 1):
+    inside = (lx0 <= px - G.LED_R and px + G.LED_R <= lx1
+              and ly0 <= py - G.LED_R and py + G.LED_R <= ly1)
+    w("    LED%d 心 (%.2f, %.2f) r=%.2f  -> %s"
+      % (i, px, py, G.LED_R, "完全落在槽内" if inside else "** 超出槽 **"))
 w("  按键孔心 (%.2f, %.2f) r=%.2f  SW1 本体 x 50.23..59.78 y 29.88..34.13"
   % (G.SW_POS[0], G.SW_POS[1], G.SW_R))
-w("  通风槽 x %s（宽 %.1f） y %.1f..%.1f  -> U7 buck x 23.23..30.78 y 8.11..13.78"
-  % (G.VENT_XS, G.VENT_W, G.VENT_Y0, G.VENT_Y1))
+w("    孔深 %.2f mm（面板顶 %.1f -> 分型面 %.1f），配 Ø%.1f TPU 按键帽"
+  % (G.TOP_Z - G.LID_Z0, G.TOP_Z, G.LID_Z0, G.CAP_R_SHAFT * 2))
+w("  铭牌凹槽 x %.1f..%.1f y %.1f..%.1f 深 %.1f（%.1f x %.1f mm）"
+  % (G.NAMEPOCKET[0], G.NAMEPOCKET[1], G.NAMEPOCKET[2], G.NAMEPOCKET[3],
+     G.NAMEPOCKET_D, G.NAMEPOCKET[1] - G.NAMEPOCKET[0], G.NAMEPOCKET[3] - G.NAMEPOCKET[2]))
+w("  侧壁百叶 x %s（宽 %.1f） z %.1f..%.1f  -> U7 buck x 23.23..30.78 y 8.11..13.78"
+  % (G.VENT_XS, G.VENT_W, G.VENT_Z0, G.VENT_Z1))
 w()
 
 # --- 4. 螺丝柱干涉 ---
@@ -129,10 +139,12 @@ for sx in G.SCREW_X:
 w()
 
 # --- 5. 支撑筋与 B 面器件 ---
-w("[6] 板支撑筋与 B 面器件")
-ribs = [("rib1 y0..2", G.IX0, G.IX1, 0.0, 2.0),
-        ("rib2a y43.1..45.1", G.IX0, 87.5, 43.1, 45.1),
-        ("rib2b y43.1..45.1", 92.5, 100.0, 43.1, 45.1)]
+w("[6] 板支撑台 / 筋与 B 面器件")
+ribs = [("左端导入台", G.IX0, 26.0, G.IY0, G.IY1),
+        ("右端支撑台", 98.0, G.IX1, G.PCB_Y0, G.PCB_Y1),
+        ("纵筋 y0..2", 26.0, 98.0, 0.0, 2.0),
+        ("纵筋 y43.1..45.1 a", 26.0, 87.5, 43.1, 45.1),
+        ("纵筋 y43.1..45.1 b", 92.5, 98.0, 43.1, 45.1)]
 for (nm, x0, x1, y0, y1) in ribs:
     hit = []
     for (pnm, px0, px1, py0, py1, h, side) in PARTS:
@@ -140,7 +152,7 @@ for (nm, x0, x1, y0, y1) in ribs:
             continue
         if px1 > x0 and px0 < x1 and py1 > y0 and py0 < y1:
             hit.append(pnm)
-    w("  %-18s x %.1f..%.1f y %.1f..%.1f -> %s"
+    w("  %-20s x %.1f..%.1f y %.1f..%.1f -> %s"
       % (nm, x0, x1, y0, y1, "无干涉" if not hit else "干涉: " + ", ".join(hit)))
 w()
 
@@ -158,18 +170,30 @@ for (pnm, px0, px1, py0, py1, h, side) in PARTS:
 w("  凹槽正下方器件：%s" % ("无" if not hit else ", ".join(hit)))
 w()
 
-# --- 7. 体积 / 重量估算 ---
-w("[8] 材料估算（实体体积，不含填充率）")
+# --- 7. 脚垫凹槽 ---
+w("[8] 底部脚垫凹槽 vs B 面器件")
+for (fx, fy) in G.FEET:
+    hit = []
+    for (pnm, px0, px1, py0, py1, h, side) in PARTS:
+        if side != "B":
+            continue
+        if px1 > fx - G.FOOT_R and px0 < fx + G.FOOT_R and py1 > fy - G.FOOT_R and py0 < fy + G.FOOT_R:
+            hit.append(pnm)
+    w("  脚垫 (%.1f, %.1f) r=%.1f 深 %.1f -> %s"
+      % (fx, fy, G.FOOT_R, G.FOOT_D, "无干涉" if not hit else "干涉: " + ", ".join(hit)))
+w()
+
+# --- 8. 体积 / 重量估算 ---
+w("[9] 材料估算（实体体积，不含填充率）")
 for nm, fn in (("底座", G.build_base), ("上盖", G.build_lid)):
     s = fn()
     v, f = G.greedy_mesh(s)
-    vol = 0.0
-    for t in f:
-        a, b, c = v[t[0]], v[t[1]], v[t[2]]
-        vol += float(np.dot(a, np.cross(b, c))) / 6.0
-    w("  %s 实体 %.1f cm3   -> 100%% 实心重量：PLA %.0f g / PETG %.0f g / ABS %.0f g"
-      % (nm, vol / 1000.0, vol * 1.24 / 1000, vol * 1.27 / 1000, vol * 1.04 / 1000))
+    vol = G._volume(v, f)
+    w("  %s 实体 %.1f cm3   -> 100%% 实心重量：PETG %.0f g / ASA %.0f g / PLA %.0f g"
+      % (nm, vol / 1000.0, vol * 1.27 / 1000, vol * 1.07 / 1000, vol * 1.24 / 1000))
 w("  注：实际 FDM 打印 15% 填充 + 3 层壁，重量约为实心值的 35%~45%")
+w()
+w("  按键帽（TPU）Ø%.1f x %.1f mm，约 0.4 cm3" % (G.CAP_R_HEAD * 2, G.CAP_Z_TOP))
 
 txt = "\n".join(lines)
 open(OUT, "w", encoding="utf-8").write(txt)

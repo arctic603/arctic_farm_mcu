@@ -1,7 +1,10 @@
-grid 376 x 256 x 58 = 5.58 M voxels @ 0.25mm  origin(15.00, -10.00, 0.00)
-enclosure 90.5 x 58.0 x 14.0 mm | wall 2.5 | floor 2.0 | lid 2.5
-base  21.3% filled |   230 verts   460 tris | vol   18555.4 mm3 | bbox [17.50 -6.50 0.00]..[108.00 51.50 11.50] | non-manifold 0
-     -> C:\Users\yixuan.sun\WorkBuddy\2026-12-23-09-07-52\Arctic603_v12\hardware\enclosure\stl\Arctic603_V1.2_base.stl  22.5 KB
-lid   16.5% filled |   974 verts  1996 tris | vol   14374.3 mm3 | bbox [17.50 -8.00 7.00]..[108.00 53.00 14.00] | non-manifold 0
-     -> C:\Users\yixuan.sun\WorkBuddy\2026-12-23-09-07-52\Arctic603_v12\hardware\enclosure\stl\Arctic603_V1.2_lid.stl  97.5 KB
+Arctic603 Ridge (REV2) enclosure generator
+grid 382 x 254 x 106 = 10.28 M voxels @ 0.25mm  origin(16.00, -10.00, 0.00)
+enclosure 92.0 x 59.0 x 26.0 mm | wall 2.5 | floor 2.5 | split z=12.5 | panel z=26.0
+base  13.8% filled |  1689 verts  3426 tris | vol   22108.7 mm3 | bbox [18.00 -7.00 0.00]..[110.00 52.00 12.50] | non-manifold 0
+     -> F:\farmer\hardware\enclosure\stl\Arctic603_Ridge_base.stl  167.4 KB
+lid   16.3% filled |  1576 verts  3172 tris | vol   26185.0 mm3 | bbox [18.00 -7.00 12.50]..[110.00 52.00 26.00] | non-manifold 0
+     -> F:\farmer\hardware\enclosure\stl\Arctic603_Ridge_lid.stl  155.0 KB
+btn   35.0% filled |  1115 verts  2226 tris | vol     681.7 mm3 | non-manifold 0
+     -> F:\farmer\hardware\enclosure\stl\Arctic603_Ridge_button.stl  108.8 KB
 done

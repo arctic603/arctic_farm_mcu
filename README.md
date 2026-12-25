@@ -84,7 +84,7 @@
 | 电源输入 | 12V / 24V 通用：F1 自恢复保险丝 → SMBJ33A TVS → SS36 防反接 |
 | 5V Buck | **TPS54360DDAR**（60V / 3.5A，600 kHz，SO-8-EP PowerPAD）配 B560C 续流、10µH/3A 电感、22µF/63V 输入电容、UVLO/RT/COMP 外围 |
 | 3V3 LDO | AMS1117-3.3（5V→3.3V，给 MCU / 收发器 / ESP32） |
-| 板卡尺寸 | **105.1 × 45.1 mm**（长条一体式诊断棒，总长约 121mm 含公头外伸 16mm），2 层板，双面 GND 铺铜；无安装孔，配套 3D 打印外壳（90.5×58×14mm，见 [ENCLOSURE.md](docs/ENCLOSURE.md)）或热缩管封装 |
+| 板卡尺寸 | **105.1 × 45.1 mm**（长条一体式诊断棒，总长约 121mm 含公头外伸 16mm），2 层板，双面 GND 铺铜；无安装孔，配套 3D 打印外壳（REV2 冰脊 92.0×59.0×26.0mm，见 [ENCLOSURE.md](docs/ENCLOSURE.md)）或热缩管封装 |
 | 网络数 | **97**（V1.1 为 94；V1.2 新增 `/GND_USB`、`/VDD_ISO`、`/USB_DP_B`、`/USB_DM_B`，并把 `/USB_DP`、`/USB_DM` 改名拆分为 `_M` / `_B` 两侧；清理阶段移除 DNP 件 `L1` 后减 1） |
 | 隔离器件 | **U10 ADuM4160BRWZ**（SOIC-16W 7.5×10.3mm，1.27mm 间距，B.Cu 贴装） |
 | 诊断口 | **OBD-II 16pin 90° 弯插公头**（自建符号/封装 `OBD_Male_RA_16P`，THT 4.0mm×8.6mm，2.0mm 钻孔 / 2.6mm 焊盘） |
@@ -154,15 +154,18 @@
 
 ## 外壳（3D 打印，参数化生成）
 
-板子本身**没有安装孔**，靠外壳固定。外壳尺寸 **90.5 × 58.0 × 14.0 mm**，壁厚 2.5mm，左端开放让 J1 OBD 公头穿出，右端封闭开 Type-C 插口。
+板子本身**没有安装孔**，靠外壳固定。REV2「冰脊」外形 **92.0 × 59.0 × 26.0 mm**，壁厚 2.5mm，四角 R6 圆角，左端开放让 J1 OBD 公头穿出，右端封闭开 Type-C 插口。
 
 | 项 | 值 |
 |---|---|
-| 底座 STL | `hardware/enclosure/stl/Arctic603_V1.2_base.stl`（460 面，水密） |
-| 上盖 STL | `hardware/enclosure/stl/Arctic603_V1.2_lid.stl`（1996 面，水密） |
-| 尺寸图 | `hardware/enclosure/stl/Arctic603_V1.2_enclosure_drawing.svg` |
+| 底座 STL | `hardware/enclosure/stl/Arctic603_Ridge_base.stl`（3426 面，水密） |
+| 上盖 STL | `hardware/enclosure/stl/Arctic603_Ridge_lid.stl`（3172 面，水密，下腔掏空） |
+| 按键帽 STL | `hardware/enclosure/stl/Arctic603_Ridge_button.stl`（TPU，Ø9 球冠） |
+| 尺寸图 | `hardware/enclosure/stl/Arctic603_Ridge_drawing.svg` |
 | 装配预览 | `hardware/enclosure/stl/assembly.jpg` |
 | 净空校验 | `hardware/enclosure/stl/clearance_report.txt`（全部通过，最紧 0.50mm） |
+
+**设计要点**：三级阶梯顶面（框架 z=21.5 → 面板 z=26.0）+ 26×21mm 铭牌凹槽；23×8mm 贯穿导光条槽替代 4 个圆孔；侧壁 12 条百叶散热；分型面 1.0×1.5mm 止口阴影槽；底部 1.5mm 倒角。对标 Rlink J2534 的厚实比例（参考设备实测宽约 5x cm、高约 2.6cm），但用几何层次而非金属铭牌做质感——因为金属壳会屏蔽 ESP32 天线。
 
 **材料**：推荐 **PETG**（Tg 80℃）或 **ASA**（抗 UV 优）；**不要用 PLA**（Tg 55–60℃，夏季车内会软化）。金属壳不可用——会屏蔽 ESP32 的 2.4GHz 天线。
 
@@ -247,10 +250,11 @@ python tools/scripts/make_polyglot_preview.py
 │   │   │   └── MountingHole_3.2mm.kicad_mod
 │   │   └── 3d/OBD_Male_RA_16P.wrl            # 公头简化 3D 外壳（37.6×17.8mm）
 │   └── enclosure/             # **参数化外壳生成器**（numpy 体素化，无 CAD 依赖）
-│       ├── gen_enclosure.py   # 生成 STL（改尺寸只需改参数区）
+│       ├── gen_enclosure.py   # REV2「冰脊」生成器（改尺寸只需改参数区）
 │       ├── diag_views.py      # 三视图 + 装配图渲染
 │       ├── verify_clearance.py# 净空校验（器件 vs 壳）
-│       └── stl/               # 底座/上盖 STL、SVG 尺寸图、预览图、校验报告
+│       └── stl/               # Arctic603_Ridge_{base,lid,button}.stl、SVG 尺寸图、
+│                              #   预览/三视图、clearance_report.txt
 │
 ├── fab/                       # 生产输出（kicad-cli 直接导出，可用脚本复现）
 │   ├── gerber/                # 11 层 Gerber + job 文件
