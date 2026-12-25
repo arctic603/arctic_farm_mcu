@@ -15,7 +15,7 @@
 | 输入电容改 2.2uF/100V 1210 | C6 | 1210 无 22uF/63V 现货；100V 耐压安全 |
 | 跨隔离电容改 1nF/250V 0805 | C19 | 由 50V 升为 250V AEC-Q200 |
 
-**烧写流程**：Type-C 上电 → 按住 SW2 并短接 J7 → 释放 SW2 → PC 识别 `STM32 BOOTLOADER (0483:DF11)` → STM32CubeProgrammer / `dfu-util` 直接烧写。
+**烧写流程**：**先给 J1 的 16 脚上 12V**（⚠️ Type-C 只给 U10 隔离侧供电约 7mA，**不供电给板内**，MCU 没电进不了 DFU）→ Type-C 插电脑 → 按住 SW2 并短接 J7 → 释放 SW2 → 拔 J7 → PC 识别 `STM32 BOOTLOADER (0483:DF11)` → STM32CubeProgrammer / `dfu-util` 直接烧写。
 
 ---
 
@@ -40,7 +40,7 @@
 | 带电插拔 USB | **禁止**（会打坏笔记本 USB 口） | **允许**（隔离栅承担共模） |
 | 丝印警告 | `USB: PWR OFF FIRST` | **已删除**（不再需要） |
 
-**改版后状态（2026-12-24 三次清理后）**：**78 个位号、97 个网络、348 个焊盘、2077 条走线 + 303 个过孔**；**DRC 0 violation / 0 unconnected / 0 原理图一致性**，ERC **54 条全为 warning、0 error**。
+**改版后状态（V1.3，2026-12-25）**：**86 个位号、97 个网络、365 个焊盘、2643 条走线 + 313 个过孔**；**DRC 0 violation / 0 unconnected / 0 原理图一致性**，ERC **55 条全为 warning、0 error**。
 
 > 本轮在 V1.2 基础上做了三件事：① 修掉 `+5V` 去耦电容孤岛（`unconnected` 1 → 0）；② 清掉全部 124 条悬空走线/过孔残桩（`track_dangling` / `via_dangling` 17 → 0），并同步修正 `U2`/`U3` 的原理图封装字段（`SO-8` → `SOIC-8`），使原理图一致性 28 → 0；③ **原理图 ERC 电气自检 116 → 54 条（全部 warning、0 error）**，同时修正 3 处误标在 ESP32 通信线上的 `no_connect`（`U1.16/PA2`、`U1.17/PA3`、`U1.35/PB14` 恢复有效连接）。
 

@@ -201,6 +201,13 @@
     <code>Arctic603_V1.3_jlcpcb_smt.zip</code> 是归档总包（gerber 和 drill 分在两个子文件夹里）。下单请用上面那个 <b>gerber_only</b>——所有文件平铺在压缩包根目录，嘉立创解析最稳。
   </div>
 
+  <div class="notice danger">
+    <b>下单前必须知道：Type-C 不能单独给板子供电</b>
+    V1.3 的 Type-C 只给 USB 隔离芯片 U10 供电（约 7mA），<b>不给 MCU 和板内电路供电</b>。
+    板子的 +5V / +3V3 全部来自 J1 的 16 脚（12V/24V）。<br>
+    所以：<b>烧写程序、通电测试，都必须先给 J1 上 12V</b>。只插 Type-C 时 +3V3/+5V 都是 0V，这是设计如此，不是板子坏了。
+  </div>
+
   <!-- ============ 2. PCB 下单 ============ -->
   <h2><span class="num">2</span>下 PCB 制板单</h2>
 
@@ -372,8 +379,8 @@
 
   <div class="notice warn">
     <b>重点盯这几个器件</b>
-    第一次下单，建议把这 5 个的匹配结果逐个核对一遍，因为它们贵或者难替代：<br>
-    <b>U1</b> STM32F105RCT6（C8345）· <b>U9</b> ESP32-C3-WROOM-02U（C2926676）· <b>U10</b> ADuM4160BRWZ（C579406）· <b>U7</b> TPS54360DDAR（C44377）· <b>J4</b> Type-C 16P（C165948）
+    第一次下单，建议把这些的匹配结果逐个核对一遍，因为它们贵、难替代、或者换过型：<br>
+    <b>U1</b> STM32F105RCT6（C8345）· <b>U9</b> ESP32-C3-WROOM-02U（C2926676）· <b>U10</b> ADuM4160BRWZ（C579406）· <b>U7</b> TPS54360DDAR（C44377）· <b>U2/U3</b> TJA1051T/3（C38695）· <b>U5</b> E-L9637D013TR（C153038，原 L9637D 缺货换型）· <b>J4</b> Type-C 16P（C165948）
   </div>
 
   <!-- ============ 6. 自购件 ============ -->
@@ -401,7 +408,7 @@
     <tr>
       <td class="k">—</td>
       <td>SWD 调试线（3.3V / SWCLK / SWDIO / GND）</td>
-      <td>配 J5 四针 pogo；也可以先不用，Type-C 就能烧写</td>
+      <td>配 <b>J5 三针 pogo</b>（SWCLK/SWDIO/GND）+ <b>J6 三针 pogo</b>（3V3/NRST/BOOT0）；也可以先不用，Type-C 就能烧写（但需同时给 12V）</td>
     </tr>
   </table>
 
@@ -424,14 +431,23 @@
       <span class="muted">嘉立创 DFM 结果里会标出所有 B 面器件的方向图，可以对着核。</span>
     </li>
     <li>
-      <b>先不焊 J1，先做通电测试</b>
-      用 Type-C 供电（5V），量一下 +3V3 和 +5V 有没有出来。电源正常再往下走。
+      <b>先给 OBD 16 脚上 12V，做通电测试</b>
+      <b style="color:var(--danger)">Type-C 不能单独给板子供电</b>——它只给 USB 隔离芯片（U10）供电，约 7mA；
+      板内的 +5V / +3V3 全部来自 J1 的 16 脚（12V/24V）。<br>
+      所以测试时必须用 J1 的 <b>16 脚（+12V）+ 4/5 脚（GND）</b>上电，再量 +5V 和 +3V3。
+      <span class="muted">只插 Type-C 的话，+5V/+3V3 都是 0V，这是正常的，不是板子坏了。</span>
     </li>
   </ol>
 
   <div class="notice ok">
     <b>烧写方式（这次改板的核心目的）</b>
-    Type-C 插上 → 按住 SW2 复位键 → 短接 J7（跳线帽）→ 松开 SW2 → 拔掉 J7 → 电脑会识别到 <code>STM32 BOOTLOADER</code>（VID 0483 / PID DF11）→ 用 STM32CubeProgrammer 或 dfu-util 直接烧写。<b>全程不需要 ST-Link。</b>
+    <b>第 0 步：先给 J1 上 12V</b>（板子得先有电，MCU 才工作）→ Type-C 插电脑 →
+    按住 SW2 复位键 → 短接 J7（跳线帽）→ 松开 SW2 → 拔掉 J7 →
+    电脑会识别到 <code>STM32 BOOTLOADER</code>（VID 0483 / PID DF11）→
+    用 STM32CubeProgrammer 或 dfu-util 直接烧写。<b>全程不需要 ST-Link。</b>
+    <br><br>
+    <b>为什么必须先上 12V：</b>Type-C 只给 U10 隔离侧供电，不给 MCU 供电。
+    MCU 没电就进不了 DFU，电脑也看不到 BOOTLOADER 设备。
   </div>
 
   <!-- ============ 8. 避坑 ============ -->
@@ -481,6 +497,7 @@
       <li>SMT 单上传的是 <span class="file">Arctic603_BOM_V1.3.csv</span> + <span class="file">Arctic603_CPL_V1.3.csv</span></li>
       <li>红色无法匹配的料号已处理（换料号 / 剔除自焊 / 找客服）</li>
       <li>另外下单买了 <b>J1 Type B</b> 和 <b>Y1 8MHz 晶振</b></li>
+      <li><b>知道板子回来要先给 J1 上 12V</b>——Type-C 不供电给板内，只插 Type-C 测不到 +3V3/+5V</li>
     </ul>
   </div>
 

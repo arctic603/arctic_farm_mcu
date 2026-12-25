@@ -41,7 +41,7 @@
 | **C6 改 2.2uF/100V** | 1210 封装不存在 22uF/63V 现货；改为 2.2uF/100V X7R（C338133），24V 输入去耦仍安全 |
 | **C19 改 250V 安规级** | 跨隔离栅电容由 50V 改为 250V / AEC-Q200（C726579） |
 
-**烧写方式（板子回来后）**：Type-C 供电 → 按住 SW2 复位并短接 J7（或让 J6.2 拉低）→ 释放 → PC 识别 `STM32 BOOTLOADER` (VID 0483:PID DF11) → STM32CubeProgrammer / `dfu-util` 直接烧写，**无需 ST-Link**。
+**烧写方式（板子回来后）**：**先给 J1 的 16 脚上 12V**（Type-C 不供电给板内，MCU 没电进不了 DFU）→ Type-C 插电脑 → 按住 SW2 复位并短接 J7（或让 J6.2 拉低）→ 释放 → PC 识别 `STM32 BOOTLOADER` (VID 0483:PID DF11) → STM32CubeProgrammer / `dfu-util` 直接烧写，**无需 ST-Link**。
 
 ---
 
@@ -77,7 +77,7 @@
 |---|---|---|---|
 | **J1** | OBD-II 16pin 公头 | THT 4.0×8.6mm，Ø2.0 孔 | **必须买 Type B（24V 版）**，Type A 插不进 24V 母座 |
 | **Y1** | 8MHz 晶振 | HC-49S 立式 | 手焊，注意方向 |
-| — | SWD 调试线 | 3.3V / SWCLK / SWDIO / GND | 配 J5（4 针 pogo）与 J6（3 针 pogo） |
+| — | SWD 调试线 | 3.3V / SWCLK / SWDIO / GND | 配 J5（**3 针** pogo：SWCLK/SWDIO/GND）与 J6（3 针 pogo：3V3/NRST/BOOT0） |
 | — | 2 针跳线帽 | 2.54mm | 短接 J7 进 DFU（也可用杜邦线/焊锡） |
 
 **J5 / J6 / J7 不是实体元件**：均为 PCB 裸焊盘/焊锡跳线，无需贴装。
