@@ -1,0 +1,23 @@
+# Arctic603 V1.2 —— Rust 工作区
+#
+# 三个 crate 的分工：
+#   vci-core  与平台无关的协议核心（no_std，零依赖）：SLIP 链路、上行帧、
+#             CAN/J1939/J1708/K 线解析、ADC 分压换算
+#   vci-fw    固件，跑在 STM32F105RCT6 上（embassy-stm32）
+#   vci-host  PC 侧工具，把 vci-fw 的 SLIP 流解码成可读表格 / CSV
+#
+# 注意：本工作区与仓库根目录的 KiCad 工程共存，不要移动 Cargo.toml 的位置。
+
+[workspace]
+resolver = "2"
+members = ["vci-core", "vci-fw", "vci-host"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/arctic603/vci"
+
+[workspace.dependencies]
+vci-core = { path = "vci-core", version = "0.1.0" }

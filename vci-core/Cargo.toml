@@ -1,0 +1,14 @@
+[package]
+name = "vci-core"
+description = "与平台无关的 VCI 协议核心：SLIP 链路、上行帧、CAN/J1939/J1708/K 线、ADC 换算"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# 零依赖是刻意为：协议层必须能在 PC 上跑单元测试，也必须能塞进 64KB RAM 的 F105。
+[dependencies]
+
+[features]
+default = []

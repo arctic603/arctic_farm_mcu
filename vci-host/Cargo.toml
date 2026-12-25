@@ -1,0 +1,22 @@
+[package]
+name = "vci-host"
+description = "Arctic603 V1.2 上位机工具：把固件的 SLIP 流解码成可读表格 / CSV"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vci-host"
+path = "src/main.rs"
+
+[dependencies]
+# 只依赖协议核心，不引串口库。
+# 数据来源是 stdin 或文件（`cat /dev/ttyUSB0 | vci-host`、
+# 或者把抓到的原始字节存成文件再回放开），
+# 这样这个工具在 CI 里也能跑，不会因为少了串口驱动编不过。
+vci-core = { workspace = true }
+
+[profile.release]
+opt-level = 2

@@ -1,0 +1,64 @@
+[package]
+name = "vci-fw"
+description = "Arctic603 V1.2 采集板固件（STM32F105RCT6）"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# 固件是二进制，必须显式声明，否则 cargo 会去找 src/lib.rs
+[[bin]]
+name = "vci-fw"
+path = "src/main.rs"
+
+[dependencies]
+vci-core = { workspace = true }
+
+# embassy-stm32 0.6 的 default feature 只有 "rt"（链接脚本 + 向量表），
+# 关掉默认值再逐个打开，避免把用不到的外设驱动全编进来。
+#
+# 注意 executor-thread：embassy-stm32 0.6 自己实现了 STM32 专用的
+# executor 平台（带低功耗 WFE 休眠），并明确要求在 embassy-executor
+# 上**不要**再开 platform-cortex-m / executor-thread，否则 __pender
+# 会重复定义。所以这里只由 embassy-stm32 提供平台。
+embassy-stm32 = { version = "0.6", default-features = false, features = [
+    "rt",
+    "stm32f105rc",
+    "time",
+    "time-driver-tim2",
+    "executor-thread",
+] }
+
+# 0.10 起不再需要 task-arena-size-*（任务栈编译期静态分配）。
+# 平台特性由上面的 embassy-stm32/executor-thread 提供，这里必须留空。
+embassy-executor = { version = "0.10", default-features = false }
+
+embassy-time = { version = "0.5", default-features = false, features = [
+    "tick-hz-1_000_000",
+] }
+
+embassy-sync = "0.8"
+# select / select3：CAN 任务要在"等帧"和"等改波特率"之间切换，
+# 上行任务要在"等事件"和"等心跳"之间切换。
+embassy-futures = "0.1"
+embedded-io-async = "0.7"
+
+# embassy-stm32 的 can::Frame::id() 返回 &embedded_can::Id，
+# 要在固件里拆出裸 ID 就必须自己声明这个依赖（embassy 没有 re-export）。
+embedded-can = "0.4"
+
+# critical-section 的 Cortex-M 单核实现由 cortex-m 的 feature 提供
+# （embassy 的 Executor / Channel 都依赖它）。
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+panic-halt = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = true
+
+[profile.dev]
+opt-level = 1
