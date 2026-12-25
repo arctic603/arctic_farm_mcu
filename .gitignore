@@ -9,6 +9,7 @@ _*.xml
 _*.txt
 _*.json
 _*.log
+_*.rpt
 *.miora
 fp-info-cache
 .mcp-backups/

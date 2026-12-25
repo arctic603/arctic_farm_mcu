@@ -15,9 +15,9 @@
 
 用法
 ----
-    python tools/scripts/package_release.py                 # 默认版本 v1.2，tag 缺失时退回 HEAD
-    python tools/scripts/package_release.py --no-source     # 不生成源码归档（无 git 环境）
-    python tools/scripts/package_release.py --ref HEAD      # 指定 git 归档引用
+    python tools/scripts/package_release.py --version v1.3          # 指定版本
+    python tools/scripts/package_release.py --version v1.2 --ref v1.2
+    python tools/scripts/package_release.py --version v1.3 --no-source
 
 依赖：仅标准库 + git（可选，仅 --source 需要）。
 """
@@ -31,6 +31,7 @@ import zipfile
 PRJ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GIT = r"G:\Git\cmd\git.exe"
 
+# 由 --version 覆盖
 VERSION = "v1.2"
 TAG = "V1.2"
 
@@ -80,9 +81,12 @@ def build_fab_zip(rel):
     if os.path.exists(out):
         os.remove(out)
     pv = os.path.join(PRJ, "docs", "preview")
+    tag_low = VERSION.replace(".", "")  # v1.3 -> v13
+    front = "Arctic603_%s_front.pdf" % tag_low
+    bottom = "Arctic603_%s_bottom.pdf" % tag_low
     preview = [
-        (os.path.join(pv, "Arctic603_v12_front.pdf"), "preview/Arctic603_v12_front.pdf"),
-        (os.path.join(pv, "Arctic603_v12_bottom.pdf"), "preview/Arctic603_v12_bottom.pdf"),
+        (os.path.join(pv, front), "preview/" + front),
+        (os.path.join(pv, bottom), "preview/" + bottom),
         (os.path.join(pv, "pcb_front.jpg"), "preview/pcb_front.jpg"),
         (os.path.join(pv, "pcb_back.jpg"), "preview/pcb_back.jpg"),
     ]
@@ -158,25 +162,38 @@ def build_sums(rel):
 
 
 def main():
+    global VERSION, TAG
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ref", default=VERSION,
-                    help="git archive 引用（tag/分支/commit），默认 v1.2")
+    ap.add_argument("--version", default="v1.2",
+                    help="发布版本号，如 v1.2 / v1.3（决定输出目录与文件名）")
+    ap.add_argument("--ref", default=None,
+                    help="git archive 引用（tag/分支/commit），默认与 --version 同名")
     ap.add_argument("--no-source", action="store_true", help="跳过源码归档")
     args = ap.parse_args()
+
+    VERSION = args.version.strip().lower().lstrip("v")
+    VERSION = "v" + VERSION
+    TAG = VERSION.upper()
+    ref = args.ref or VERSION
 
     rel = os.path.join(PRJ, "releases", VERSION)
     os.makedirs(rel, exist_ok=True)
     print("输出目录：%s" % rel)
 
     # 1) 嘉立创 BOM / CPL / SMT 包
-    print("\n[1/3] 生成嘉立创 BOM + CPL + SMT 包 ...")
-    r = subprocess.run([sys.executable, os.path.join(PRJ, "tools", "scripts",
-                                                     "jlc_bom_cpl.py")],
-                       capture_output=True, text=True)
-    sys.stdout.write(r.stdout)
-    if r.returncode != 0:
-        print("  ! jlc_bom_cpl.py 返回 %d" % r.returncode)
-        sys.stderr.write(r.stderr)
+    # jlc_bom_cpl.py 目前只针对 V1.3（板尺寸、料号表都写死在脚本里），
+    # 其它版本跳过，避免误覆盖。
+    if VERSION == "v1.3":
+        print("\n[1/3] 生成嘉立创 BOM + CPL + SMT 包 ...")
+        r = subprocess.run([sys.executable, os.path.join(PRJ, "tools", "scripts",
+                                                         "jlc_bom_cpl.py")],
+                           capture_output=True, text=True)
+        sys.stdout.write(r.stdout)
+        if r.returncode != 0:
+            print("  ! jlc_bom_cpl.py 返回 %d" % r.returncode)
+            sys.stderr.write(r.stderr)
+    else:
+        print("\n[1/3] 跳过 BOM 生成（jlc_bom_cpl.py 仅支持 v1.3）")
 
     # 2) 制板包
     print("\n[2/3] 打制板包 ...")
@@ -186,8 +203,8 @@ def main():
 
     # 3) 源码归档
     if not args.no_source:
-        print("\n[3/3] 导出源码归档（git archive %s）..." % args.ref)
-        src = build_source_zip(rel, args.ref)
+        print("\n[3/3] 导出源码归档（git archive %s）..." % ref)
+        src = build_source_zip(rel, ref)
         if src:
             print("  %s  (%d 个文件, %.0f KB)" % (os.path.basename(src[0]), src[1],
                                                   os.path.getsize(src[0]) / 1024))

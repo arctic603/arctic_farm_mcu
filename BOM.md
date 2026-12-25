@@ -40,10 +40,10 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 | 位号 | 规格 | 封装 | 嘉立创料号（参考） | 数量 | 备注 |
 |---|---|---|---|---|---|
 | U1 | STM32F105RCT6 | LQFP64 0.5mm | C8345 | 1 | 主控，256KB flash / 64KB RAM，双 bxCAN，USB OTG FS |
-| U2 | TJA1051T/3 | SO-8（SOIC-8 1.27mm） | C5329491 | 1 | CAN1 收发（J1939，OBD 6/14 针）。**pin5 = VIO，必须接 +3V3**（TJA1051T/3 与 TJA1051T/1 的差别就在 pin5） |
-| U3 | TJA1051T/3 | SO-8（SOIC-8 1.27mm） | C5329491 | 1 | CAN2 收发（CANEX，OBD 3/11 针） |
-| U4 | SN65HVD1782 | SOIC-8 | C25273 | 1 | J1708/J1587 收发（OBD 1/8 针），±70V 总线耐压 |
-| U5 | L9637D | SO-8 | C109528 | 1 | K 线收发（BOSCH KW1281，OBD 7 针），自建符号 `Arctic603:L9637D` |
+| U2 | TJA1051T/3 | SO-8（SOIC-8 1.27mm） | C38695 | 1 | CAN1 收发（J1939，OBD 6/14 针）。**pin5 = VIO，必须接 +3V3**（TJA1051T/3 与 TJA1051T/1 的差别就在 pin5） |
+| U3 | TJA1051T/3 | SO-8（SOIC-8 1.27mm） | C38695 | 1 | CAN2 收发（CANEX，OBD 3/11 针） |
+| U4 | SN65HVD1782 | SOIC-8 | C183092 | 1 | J1708/J1587 收发（OBD 1/8 针），±70V 总线耐压 |
+| U5 | E-L9637D013TR | SO-8 | C153038 | 1 | K 线收发（BOSCH KW1281，OBD 7 针），自建符号 `Arctic603:L9637D`。原 L9637D(C52219) 立创缺货，换现货 E-L9637D013TR，引脚一致 |
 | **U9** | **ESP32-C3-WROOM-02U-N4** | 贴片模组 SMD-19P，**18.0×14.3×3.2mm** | **C2926676** | 1 | WiFi 4 + BLE 5，4MB Flash，**U.FL 外置天线座**。MCU 侧 USART2（PA2/PA3）+ PB14 ESP_READY。**需另配 U.FL 天线**（见文末）。注：同系列 **-02（板载天线）** 是 18.0×20.0×3.2，**-02U（连接器）** 才是 18.0×14.3×3.2，采购勿混 |
 | ~~U6~~ | ~~JDY-31 蓝牙~~ | — | — | **0** | **V1.1 已删除**（无外露排针），功能由 U9 的 BLE GATT 承接 |
 
@@ -53,12 +53,12 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 |---|---|---|---|---|
 | U7 | **TPS54360DDAR**（TI，60V / 3.5A，Vfb 0.8V） | SO-8-EP PowerPAD，`Package_SO:TI_SO-PowerPAD-8_ThermalVias` | 1 | 12V/24V 通用输入 → 5V/3.5A 异步 buck（600kHz），底部散热焊盘带热过孔阵列。嘉立创 C44377 |
 | U8 | AMS1117-3.3 | SOT-223-3 | 1 | 5V → 3.3V（MCU / 收发器 / ESP32） |
-| F1 | 1.5A 自恢复保险丝 | 0805 | 1 | 输入保护 |
+| F1 | **1.5A / 72V** 一次性贴片保险丝 | 1206 | 1 | 输入保护。**V1.3 改型**：原 0805 自恢复保险丝耐压仅 6V，接 24V 会失效 |
 | D1 | **SMBJ33A** TVS（33V 截止，钳位约 53V） | SMB | 1 | 24V 抛负载 / 瞬态保护 |
 | D2 | **SS36**（60V 3A 肖特基） | SMA | 1 | 反接保护 |
 | D3 | **B560C**（60V 5A 肖特基） | SMC | 1 | TPS54360 异步续流（SW→GND） |
 | L2 | **10µH / 3A** 屏蔽功率电感（长江 FXL0630，7×7mm） | SMD 0630 | 1 | buck 储能电感 |
-| C6 | **22µF / 63V** X7R | 1210 | 1 | buck 输入（VBAT_PROT→GND） |
+| C6 | **2.2µF / 100V** X7R | 1210 | 1 | buck 输入（VBAT_PROT→GND）。**V1.3 改型**：原 22µF/63V 无 1210 现货，24V 输入下 63V 余量也偏紧 |
 | C7 | 22µF | 0805 | 1 | 5V 输出 |
 | C13 | 10µF/25V | 0805 | 1 | U8 输入端 5V 本地去耦（已并入 +5V 主干） |
 | C15 | **220µF** | 1206 | 1 | 3V3 侧储能（ESP32 发射峰值 300~345mA） |
@@ -73,7 +73,7 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 
 | 位号 | 规格 | 封装 | 数量 | 备注 |
 |---|---|---|---|---|
-| **U10** | **ADuM4160BRWZ** | SOIC-16W 7.5×10.3mm P1.27，**B 面贴装** | 1 | 全速/低速 USB 2.0 隔离器，5 kV rms（UL1577）。pin1 VBUS1 取电 → pin3 VDD1 内部 3.3V 输出；pin4 PDEN / pin5 SPU 接 VDD1（全速）；pin6 UD− / pin7 UD+ 对 Type-C；pin10 DD+ / pin11 DD− 对 MCU；pin12 PIN / pin13 SPD 接 VDD2；pin14 VDD2 / pin16 VBUS2 接 +3V3。嘉立创参考 C7519（ADuM4160BRWZ-RL） |
+| **U10** | **ADuM4160BRWZ** | SOIC-16W 7.5×10.3mm P1.27，**B 面贴装** | 1 | 全速/低速 USB 2.0 隔离器，5 kV rms（UL1577）。pin1 VBUS1 取电 → pin3 VDD1 内部 3.3V 输出；pin4 PDEN / pin5 SPU 接 VDD1（全速）；pin6 UD− / pin7 UD+ 对 Type-C；pin10 DD+ / pin11 DD− 对 MCU；pin12 PIN / pin13 SPD 接 VDD2；pin14 VDD2 / pin16 VBUS2 接 +3V3。嘉立创 **C579406**（ADuM4160BRWZ-RL） |
 | **C16** | 100nF | 0805 | 1 | `VDD_ISO`（U10 pin3）旁路，必须靠近 U10 |
 | **C19** | 1n（Y 电容，250VAC 或 1kV DC 以上） | 0805 | 1 | 跨隔离栅 `/GND_USB` ↔ `GND`，抑制共模 EMI |
 | **R36** | 1M（1%） | 0805 | 1 | 与 C19 并联跨隔离栅，给隔离域直流参考、泄放静电 |
@@ -103,7 +103,8 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 | LED1~LED4 | PWR / CAN1 / CAN2 / BT | 0805 | 4 | 状态指示（LED4 现为无线状态） |
 | Y1 | 8MHz | HC-49S 立式 | 1 | 主时钟（PD0/PD1） |
 | **Y2** | 32.768kHz | 表晶 2×6 | 1 | **⚠️ 两脚悬空（PC14/PC15 未引出），RTC 不可用，建议 DNP 不贴** |
-| SW1 | 轻触按键 | CK PTS636Sx25 | 1 | 故障注入 / 教学按键 |
+| SW1 | 轻触按键 **1TS002C-2400-4300-CT** | SW-6x3.5（6×3.5×4.3mm 立贴） | 1 | 故障注入 / 教学按键。**V1.3 换国产**（原 C&K RS-032G05A3-SMRT，约 ¥10 → ¥0.22），作用力 240gf vs 250gf |
+| SW2 | 轻触按键 **HX-B3U-1000P-1.6N** | SW-3x2.5（3×2.5×1.5mm 立贴） | 1 | **V1.3 新增**，NRST 复位按键。原 OMRON B3U-1000P-B（¥10.81 → ¥0.47） |
 | J1 | **OBD-II 16pin 公头（SAE J1962）90° 弯插 THT** | 4.0mm 间距 × 2×8、排距 8.6mm、**Ø2.0mm 钻孔** / Ø2.6mm 焊盘；外壳 37.6×17.8mm，板边外伸 16mm（自建封装 `Arctic603:OBD_Male_RA_16P`） | 1 | 参考：ATTEND 226A-1202 / TXGA FOBD26-M16BK2K-000 / ANTENK 4mm 弯插公头（约 ¥8-20）。**必须买 Type B（24V 版）** |
 | J4 | **USB Type-C 16P** HRO TYPE-C-31-M-12 | 板边直焊，`Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12` | 1 | USB CDC，**经 U10 隔离**；VBUS 仅作隔离侧供电，不供电给板内 |
 | J5 | SWD pogo 测试焊盘 | `Arctic603:SWD_POGO_3` | 1 | Ø1.0mm 板内焊盘（SWCLK / SWDIO / GND），配 pogo-pin 夹具烧录；合壳后不可触及 |
@@ -139,7 +140,7 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 ## 采购说明
 
 - **手焊顺序建议**：U1 LQFP64 拖焊 → 收发器（U2~U5）→ 电源（U7/U8 + 保护）→ 被动件 → 连接器 → U10（B 面）→ U9 模组
-- **U5 L9637D**：嘉立创 C109528 有货（SO-8）。自建符号 `Arctic603:L9637D`（pin2=LO、pin8=LI 当前悬空）
+- **U5 E-L9637D013TR**：嘉立创 C153038（SO-8，库存 6067，SMT 扩展库）。自建符号 `Arctic603:L9637D`（pin2=LO、pin8=LI 当前悬空）
 - **U10 ADuM4160BRWZ**：注意必须买 **BRWZ（16-Lead SOIC Wide）**，不要买 BRIZ（Increased Creepage 但封装尺寸不同，焊盘不匹配）。ROHS 版本为 `ADuM4160BRWZ-RL`
 - **J1 诊断座**：4.0mm 间距、8.6mm 排距的 90° 弯插公头（16 个 **Ø2.0mm** 通孔焊盘 / Ø2.6mm 盘，pin1 方盘），外壳从板边外伸 16mm。**采购时请按实物确认定位柱**——当前封装只画了 16 个引脚焊盘，若所买型号带定位柱需补 2 个 NPTH 定位孔
 - **⚠️ J1 必须买 Type B（24V 版），不要买 Type A。** SAE J1962 分两种：**Type A = 12V 车**，**Type B = 24V 车**（D 形区带蓝色标识）。两者防呆键位不同，Type A 公头**插不进** Type B 母座；Type B 公头两种都能插。淘宝只标 12V / 24V，**12V = Type A，24V = Type B**，直接拍 24V 那个 SKU
@@ -147,8 +148,8 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 - **U9 天线**：WROOM-02U 的 U.FL 座需接 H7 天线；FPC 天线要远离 TPS54360 电感、Type-C 金属壳、OBD 金属针
 - **板子尺寸**：**105.1 × 45.1 mm**，2 层，双面铺地；无安装孔（外壳/热缩管封装）；左端 J1 公头外伸 16mm，整机总长约 121mm
 - **DRC 状态**：**0 violation / 0 unconnected / 0 原理图一致性**（`--schematic-parity --refill-zones --all-track-errors`），见 `docs/drc_report.json`；ERC **54 条全为 warning、0 error**（42 `endpoint_off_grid` + 6 `isolated_pin_label` + 3 `same_local_global_label` + 2 `lib_symbol_mismatch` + 1 `lib_symbol_issues`），见 `docs/erc_report.json`
-- **位号总数**：**78**（V1.2 新增 U10 / C16 / C17 / C18 / C19 / R36；清理阶段移除 DNP 死件 L1）
-- **⚠️ 若接 24V 拖拉机**：前端 SMBJ33A + C6 63V 是关键，切勿退回 50V 电容 / SMBJ58C；12V 车同样适用
+- **位号总数**：**86**（V1.2 为 78；V1.3 新增 R37 / R38 / R39 / R40 / C20 / SW2）
+- **⚠️ 若接 24V 拖拉机**：前端 SMBJ33A + C6（2.2µF/100V）+ F1（1.5A/72V）是关键，切勿退回 50V/63V 电容、SMBJ58C 或 6V 自恢复保险丝；12V 车同样适用
 
 ## ✅ 本轮已修复（2026-12-24）
 
@@ -156,7 +157,8 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 
 - **仍存的设计疑点（非缺陷）**：`C9` / `C10` 标称「U9 WiFi 储能与去耦」，但 **U9 的 VDD（pin 1）实际接 `+3V3`**，这两个电容挂在 `+5V` 上 —— 即使接通也不是 U9 的储能电容。V1.3 可考虑改挂 `+3V3`。
 
-**其余遗留**：`U1.7 NRST` 无复位电路、`Y2` 32.768kHz 两脚悬空、`U5` pin2/pin8 悬空、USB 无 ESD 器件 —— 详见 `README.md` 的「其余遗留」清单。
+**其余遗留**：`Y2` 32.768kHz 两脚悬空、`U5` pin2/pin8 悬空、USB 无 ESD 器件 —— 详见 `README.md` 的「其余遗留」清单。
+> V1.3 已补：`U1.7` NRST 复位电路（R37 10k 上拉 + C20 100nF + SW2 按键 + J6.2 调试焊盘）、`U1.60` BOOT0 可切换（R38 10k 下拉 + J7 跳线）、`PA9` USB_VBUS 检测分压（R39/R40）。
 
 ## OBD-II 16pin 针脚映射（SAE J1962）
 
@@ -188,10 +190,10 @@ V1.1 因原方案用的 ADuM1201 是**单向**数字隔离器、物理上传不�
 | USART3 | PB10/PB11 + PC4 DE | U4 SN65HVD1782 | J1708 9600 |
 | UART4 | PC10/PC11 | U5 L9637D | KW1281 4800 |
 | **USART2** | **PA2/PA3 + PB14 ESP_READY** | **U9 ESP32-C3-WROOM-02U** | **WiFi + BLE 透传** |
-| ~~USART1~~ | ~~PA9/PA10~~ | 空闲（原 JDY-31） | 可作 UART 调试口 |
+| ~~USART1~~ | PA9（**V1.3 已占：USB_VBUS 检测**）/ PA10（悬空 `/BT_TX`） | 不可用 | V1.3 起 PA9 做 VBUS 分压，USART1 不能再当调试口 |
 | **USB** | **PA11（DM）/ PA12（DP）** | **→ U10 ADuM4160 → 隔离栅 → J4** | **CDC（全速 12Mbps）** |
 | SWD | PA13/PA14 | J5 pogo 焊盘 | probe-rs |
 | ADC | PA0 | VBAT 分压 | 电池监视 |
 | ADC×7 | PA4~PA7、PB0、PB1、PC2 | C/D/F/G/H/J 针 + K 线 | 诊断引脚电压监视（10Hz） |
-| LED×4 + 按键 | PB4~PB7、PC3、PC5 | 内部 | 状态灯 + 故障注入 |
+| LED×4 + 按键 | PB4~PB7、PC4、PC5 | 内部 | 状态灯 + J1708 方向 + 故障注入 |
 | 表笔 | PC0 / PC1 | PROBE_CH1 / CH2 | ADC 采样（原 J2 已删） |

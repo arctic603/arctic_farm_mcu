@@ -88,17 +88,25 @@ LCSC = {
     ("1M", "0805"): "C229154",
     ("10k", "0402"): "C60489",
     ("20k", "0805"): "C114233",
-    ("FAULT_INJ", "SW-6x3.5"): "C221928",
-    ("B3U-1000P", "SW-3x2.5"): "C231330",
+    ("FAULT_INJ", "SW-6x3.5"): "C319341",
+    ("B3U-1000P", "SW-3x2.5"): "C49234121",
     ("STM32F105RCT6", "LQFP-64"): "C8345",
-    ("TJA1051T/3", "SOP-8"): "C5329491",
-    ("SN65HVD1782", "SOP-8"): "C25273",
-    ("L9637D", "SOP-8"): "C109528",
+    ("TJA1051T/3", "SOP-8"): "C38695",
+    ("SN65HVD1782", "SOP-8"): "C183092",
+    ("L9637D", "SOP-8"): "C153038",
     ("TPS54360DDAR", "SO-PowerPAD-8"): "C44377",
     ("AMS1117-3.3", "SOT-223"): "C6186",
     ("ESP32-C3-WROOM-02U", "ESP32-C3-WROOM"): "C2926676",
-    ("ADuM4160BRWZ", "SOIC-16W"): "C7519",
+    ("ADuM4160BRWZ", "SOIC-16W"): "C579406",
     ("USB_C_16P", "Type-C-31-M-12"): "C165948",
+}
+
+# 料号换型后，BOM 里的 Comment 要写**实际采购型号**，不能写原理图 Value。
+# 键是 fab/bom 里的 Value，值是嘉立创实际在售型号。
+COMMENT = {
+    "FAULT_INJ": "1TS002C-2400-4300-CT",   # 原 C&K RS-032G05A3-SMRT，换国产
+    "B3U-1000P": "HX-B3U-1000P-1.6N",      # 原 OMRON B3U-1000P-B，换国产
+    "L9637D": "E-L9637D013TR",             # 原 L9637D 缺货，换现货
 }
 
 FP_MAP = {
@@ -175,7 +183,8 @@ def main():
             code = LCSC.get((r["Value"], fp), "")
             if not code:
                 missing.append((r["Refs"], r["Value"], fp))
-            w.writerow([r["Value"], ",".join(keep), fp, len(keep), code])
+            comment = COMMENT.get(r["Value"], r["Value"])
+            w.writerow([comment, ",".join(keep), fp, len(keep), code])
 
     cpl_out = os.path.join(OUTDIR, "Arctic603_CPL_%s.csv" % VER)
     n_top = n_bot = 0
