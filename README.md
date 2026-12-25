@@ -175,6 +175,31 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 
 完整设计说明、打印参数、装配步骤：[`docs/ENCLOSURE.md`](docs/ENCLOSURE.md)
 
+## 3D 预览（双格式文件）
+
+V1.0-Stick 的三张 3D 渲染图被打包成一个**同时是 MP4 和 ZIP** 的文件：
+
+```
+docs/media/Arctic603_3D_preview.mp4     4.5 MB
+```
+
+| 打开方式 | 结果 |
+|---|---|
+| 双击 / 用播放器打开 | 播放 9.6 秒 3D 预览轮播视频（1600×900 / 30fps / 288 帧，真实 MPEG-4 流） |
+| 右键 → 解压 / `unzip` | 得到 3 张原始 PNG（`iso` / `top` / `bottom`，与 `docs/images/` 逐字节相同） |
+
+**原理**：MP4 是 box 结构，播放器顺序读完 `ftyp → free → mdat` 就停止，根本不看待其后的字节；
+ZIP 读取器从文件尾向前找 EOCD 签名（`PK\x05\x06`），因此把 ZIP 追加在 MP4 后面，两边都能正常解析。
+同时把 ZIP 内部所有偏移量补上了 MP4 前缀长度，做成**标准 ZIP**——
+这样 Windows 资源管理器（.NET `ZipArchive`）和 Python `zipfile`、Info-ZIP 都能解压，
+而不是只有后者能容忍"开头有附加数据"。
+
+重新生成（需要 `opencv-python` + `numpy`）：
+
+```bash
+python tools/scripts/make_polyglot_preview.py
+```
+
 ## 协议支持速查
 
 | 能收发 | 不能收发 |
@@ -204,7 +229,8 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
 │   ├── drc_report.json        # 最新 KiCad DRC（--severity-all --schematic-parity）
 │   ├── erc_report.json        # 最新 KiCad ERC
 │   ├── preview/               # 正/反面 PDF、SVG 与 JPG 预览
-│   ├── images/                # 3D 渲染图
+│   ├── images/                # 3D 渲染图（原始 PNG）
+│   ├── media/                 # **双格式文件**：Arctic603_3D_preview.mp4（能播 / 能解压）
 │   └── harness/               # 转接线接线图（A4 可打印 HTML）
 │
 ├── hardware/                  # 硬件工程
@@ -247,6 +273,7 @@ python gen_enclosure.py && python diag_views.py && python verify_clearance.py
     └── scripts/
         ├── jlc_bom_cpl.py     # 生成嘉立创 BOM + CPL（Y 轴翻转/位号展开/一致性校验）
         ├── package_release.py # 一键生成 releases/v1.2 全部交付物 + SHA256SUMS
+        ├── make_polyglot_preview.py  # 生成 MP4+ZIP 双格式 3D 预览
         └── router.py          # 布线辅助
 ```
 
