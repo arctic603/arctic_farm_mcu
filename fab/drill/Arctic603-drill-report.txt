@@ -1,5 +1,5 @@
 Drill report for Arctic603.kicad_pcb
-Created on 2026-12-24T22:58:14
+Created on 2026-12-25T15:58:50
 
 Copper Layer Stackup:
     =============================================================
@@ -12,14 +12,14 @@ Drill file 'Arctic603-PTH.drl' contains
     =============================================================
     T1  0.200mm  0.0079"  (12 holes))
     T2  0.250mm  0.0098"  (10 holes))
-    T3  0.300mm  0.0118"  (293 holes))
+    T3  0.300mm  0.0118"  (303 holes))
     T4  0.300mm  0.0118"  (8 holes))
     T5  0.500mm  0.0197"  (2 holes))
     T6  0.600mm  0.0236"  (4 holes)  (with 4 slots)
     T7  0.800mm  0.0315"  (2 holes))
     T8  2.000mm  0.0787"  (16 holes))
 
-    Total plated holes count 347
+    Total plated holes count 357
 
 
 Drill file 'Arctic603-NPTH.drl' contains

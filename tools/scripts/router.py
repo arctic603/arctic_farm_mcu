@@ -151,7 +151,7 @@ def via_mask(netF, netB, netcode, radius_mm=0.5):
     return ~dilate(bf | bb, r)
 
 
-def astar(netF, netB, netcode, start, goal, via_cost=30.0, viaOK=None, start_layers=(F, B)):
+def astar(netF, netB, netcode, start, goal, via_cost=30.0, viaOK=None, start_layers=(F, B), goal_layer=None):
     sj, si = cell(*start)
     gj, gi = cell(*goal)
     grids = (netF, netB)
@@ -177,7 +177,7 @@ def astar(netF, netB, netcode, start, goal, via_cost=30.0, viaOK=None, start_lay
         f, gc, L, j, i = heapq.heappop(pq)
         if gc > g[L][j, i]:
             continue
-        if j == gj and i == gi:
+        if j == gj and i == gi and (goal_layer is None or L == goal_layer):
             goal_reached = (L, j, i)
             break
         arr = grids[L]

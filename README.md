@@ -1,3 +1,24 @@
+# Arctic603 V1.3 — 非道路/商用车诊断 VCI（拖拉机四协议 · USB 隔离 · Type-C DFU 烧写）
+
+> **V1.3 相对 V1.2 的改动（一句话版）**：**打通 Type-C 口直接进 ROM DFU 烧程序** —— 补上 STM32F105 必需的 BOOT0 切换、NRST 复位电路与 PA9(USB_VBUS) 检测分压，同时把 F1 保险丝/C6 输入电容/C19 跨隔离电容改成实际可采购的合规器件。
+> 详见 `docs/JLC_SMT_ORDER.md`；投板包在 `releases/v1.3/Arctic603_V1.3_jlcpcb_smt.zip`。
+>
+> **V1.3 验收状态**：DRC **0 违规 / 0 未连接 / 0 原理图一致性问题**，ERC **0 error**；BOM **50 行 / 80 个 SMT 器件全部已填嘉立创料号**，CPL 与 BOM 数量一致。
+
+| V1.3 新增/变更 | 位号 | 作用 |
+|---|---|---|
+| BOOT0 下拉 10k + 2 焊盘跳线 | R38 / J7 | 短接 J7 拉高 BOOT0 → 进 ROM DFU |
+| NRST 上拉 10k + 100nF + 复位按键 | R37 / C20 / SW2 | 稳定的复位与按键，改善车载 EMC |
+| PA9 USB_VBUS 检测分压 10k/20k | R39 / R40 | AN2606 要求 F105 DFU 必须 PA9 为高 |
+| 3 针调试焊盘（+3V3/NRST/BOOT0） | J6 | 配合 J5 供 ST-Link 复位下连接 |
+| 保险丝改 1.5A/72V 1206 一次性 | F1 | 原 0805 1.5A 自恢复仅 6V，24V 系统会失效 |
+| 输入电容改 2.2uF/100V 1210 | C6 | 1210 无 22uF/63V 现货；100V 耐压安全 |
+| 跨隔离电容改 1nF/250V 0805 | C19 | 由 50V 升为 250V AEC-Q200 |
+
+**烧写流程**：Type-C 上电 → 按住 SW2 并短接 J7 → 释放 SW2 → PC 识别 `STM32 BOOTLOADER (0483:DF11)` → STM32CubeProgrammer / `dfu-util` 直接烧写。
+
+---
+
 # Arctic603 V1.2 — 非道路/商用车诊断 VCI（拖拉机四协议 · USB 隔离版）
 
 开源硬件 **下位机 VCI（Vehicle Communication Interface）**，面向 12V/24V 拖拉机、工程机械等非道路国四设备的电气诊断与教学。主控 STM32F105RCT6，支持 **J1939 / CANEX 双 CAN、J1708/J1587、BOSCH KW1281（K 线）**，板载 **WiFi 4 + BLE 5 无线**，USB 通道经 **ADuM4160 全速 USB 隔离器**与车辆地隔离。
