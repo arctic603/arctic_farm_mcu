@@ -201,6 +201,30 @@ pub async fn can2_task(
     can_loop(1, can, cfg).await
 }
 
+/// CAN 波特率白名单（bps）。
+///
+/// ⚠️ 为什么必须有这张表：embassy-stm32 的 `set_bitrate()` 内部是
+/// `calc_can_timings(bitrates, clock).unwrap()`。bxCAN 的 BTR 只有
+/// BRP(1..1024) × TSEG1(1..16) × TSEG2(1..8) 三档可调，
+/// 在 36 MHz 的 CAN 时钟下**不是任何数值都能凑出来**——
+/// 比如上位机随手填个 33333，`calc_can_timings` 返回 `None`，
+/// 然后 `.unwrap()` 直接 panic，整块板子 HardFault。
+///
+/// 这张表里的 9 个值都已在 36 MHz 下逐个算过，全部有解：
+/// 10k(BRP225,TSEG13,TSEG2 2)、20k(120,12,2)、50k(45,13,2)、
+/// 100k(24,12,2)、125k(18,13,2)、250k(9,13,2)、500k(6,9,2)、
+/// 800k(3,12,2)、1M(4,7,1)。
+///
+/// 要加非标准速率，先把 BRP/TSEG 算出来填进注释，别直接放行。
+const CAN_BITRATES: [u32; 9] = [
+    10_000, 20_000, 50_000, 100_000, 125_000, 250_000, 500_000, 800_000, 1_000_000,
+];
+
+/// 这个波特率在白名单里吗？
+fn is_std_bitrate(b: u32) -> bool {
+    CAN_BITRATES.contains(&b)
+}
+
 /// CAN 采集主循环。
 ///
 /// 用 `select` 同时等两件事：
@@ -229,8 +253,10 @@ async fn can_loop(
                 // 这里不做恢复——bxCAN 的自动恢复由硬件完成。
             }
             Either::Second(b) => {
-                // 只接受 10 kbps..1 Mbps，防止上位机手滑把总线搞死
-                if (10_000..=1_000_000).contains(&b) && b != bitrate {
+                // 只放行标准波特率，理由见 [`CAN_BITRATES`]。
+                // 不在白名单里的请求**静默忽略**——不回错误帧，
+                // 因为命令通道没有应答机制，回也回不去。
+                if b != bitrate && is_std_bitrate(b) {
                     can.modify_config().set_bitrate(b);
                     bitrate = b;
                     // 换速率会丢帧，把残留的读干净，别把旧速率下的帧混进来
@@ -285,7 +311,7 @@ fn emit_can(bus: u8, frame: &Frame, tx: &Sender<'static, CriticalSectionRawMutex
 /// 两个半边必须同时活着。
 #[embassy_executor::task]
 pub async fn j1708_task(
-    rx: BufferedUartRx<'static>,
+    mut rx: BufferedUartRx<'static>,
     _tx: BufferedUartTx<'static>,
     _de: Output<'static>,
 ) {
@@ -355,7 +381,7 @@ fn emit_j1708(f: j1708::Frame, tx: &Sender<'static, CriticalSectionRawMutex, Bus
 /// 跟 J1708 不同，K 线的帧长写在帧头里，不需要量字节间隔。
 /// 但仍然要超时收尾：对端发了一半就断线时，状态机会一直等剩下的字节。
 #[embassy_executor::task]
-pub async fn kline_task(rx: BufferedUartRx<'static>, _tx: BufferedUartTx<'static>) {
+pub async fn kline_task(mut rx: BufferedUartRx<'static>, _tx: BufferedUartTx<'static>) {
     let tx = BUS_CHAN.sender();
     let mut asm = KLineAssembler::new();
     let mut buf = [0u8; 32];

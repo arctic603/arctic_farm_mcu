@@ -1,7 +1,20 @@
-//! 板级初始化：时钟、GPIO、CAN1/CAN2、USART2/3/UART4。
+//! 板级初始化：时钟、GPIO、CAN1/CAN2、USART2/3/UART4、ADC 引脚。
 //!
 //! 引脚全部来自 `docs/PROTOCOLS.md` §4（从 KiCad 网表导出），
 //! 这里不再重复抄表，只写"哪个外设用哪个脚"。
+//!
+//! ## V1.3 相对 V1.2 的变化（影响固件的部分）
+//!
+//! - 新增 `J6` 三针调试口（+3V3 / NRST / BOOT0）+ `SW2` 复位键，
+//!   `BOOT0` 从硬接 GND 改成 10k 下拉 + 跳线，`NRST` 补了 10k 上拉和 100nF。
+//!   → 对固件无影响，但**可以正常用 probe-rs 调试了**。
+//! - `PA9` 新增 `USB_VBUS` 分压检测（R39/R40 → `U1.42`）。
+//!   → 本固件**不使用**这个脚：PA9 在 F105 上是 USART1_TX，
+//!     而 USB 走的是 PA11/PA12（DM/DP）。这个检测是给 ROM bootloader
+//!     的 DFU 用的（AN2606 要求 F105 进 DFU 前必须检测到 VBUS 高电平），
+//!     属于硬件设计约束，不是运行期功能。
+//! - `F1` 换成 1.5 A/72 V 一次性保险丝，`C19` 换成 1 nF/250 V。
+//!   → 对固件无影响。
 //!
 //! ## 关于 CAN 重映射
 //!
@@ -27,7 +40,7 @@
 
 use embassy_stm32::bind_interrupts;
 use embassy_stm32::can::{self, Can};
-use embassy_stm32::gpio::{Input, Level, Output, Pull, Speed};
+use embassy_stm32::gpio::{Flex, Input, Level, Output, Pin, Pull, Speed};
 use embassy_stm32::peripherals;
 use embassy_stm32::rcc::{
     AHBPrescaler, APBPrescaler, Hse, HseMode, Pll, PllMul, PllPreDiv, PllSource, Sysclk,
@@ -50,17 +63,22 @@ pub const KLINE_BAUD: u32 = 9_600;
 /// 所有中断绑定。
 ///
 /// 说明：
-/// - `TIM2` 是 embassy-time 的时间驱动，F1 上它的 UP/CC 共用同一个中断向量，
-///   所以一条 `TIM2 => a, b;` 把两个 handler 都挂上去。
-/// - `USARTx => usart::BufferedInterruptHandler<...>`：注意 0.6 里 buffered
-///   版叫 `BufferedInterruptHandler`，`usart::InterruptHandler` 是给 DMA 版留的。
-/// - CAN1 的 `USB_HP_CAN1_TX` / `USB_LP_CAN1_RX0` 跟 USB 共用向量。
-///   本固件不用 USB CDC，这两个向量让给 CAN。
+/// - `TIM2` 是 embassy-time 的时间驱动。F1 上 TIM2 的 UP（更新）和 CC（捕获/比较）
+///   **共用同一个中断向量**，所以一条 `TIM2 => a, b;` 把两个 handler 都挂上去。
+///   少挂一个的后果是 `gp16.rs` 里 `unpend() + enable()` 的那个没实现，
+///   链接期直接报 `TIM2` 未定义。
+/// - `USARTx => usart::BufferedInterruptHandler<...>`：0.6 里 buffered 版叫
+///   `BufferedInterruptHandler`，`usart::InterruptHandler` 是给 DMA 版留的。
+/// - CAN1 的向量名是 **`CAN1_TX` / `CAN1_RX0`**，不是 F103 那种
+///   `USB_HP_CAN1_TX` / `USB_LP_CAN1_RX0`。F105 属于 Connectivity Line，
+///   USB OTG FS 有自己独立的 `OTG_FS` / `OTG_FS_WKUP` 向量（67 / 42），
+///   跟 CAN1 的 19 / 20 不冲突。已核对 `stm32-metapac 21.0.0`
+///   的 `stm32f105rc/pac.rs` 与 `metadata_0119.rs`（signal→interrupt 映射）。
 bind_interrupts!(pub struct Irqs {
     TIM2 => embassy_stm32::timer::UpdateInterruptHandler<peripherals::TIM2>,
         embassy_stm32::timer::CaptureCompareInterruptHandler<peripherals::TIM2>;
-    USB_HP_CAN1_TX => can::TxInterruptHandler<peripherals::CAN1>;
-    USB_LP_CAN1_RX0 => can::Rx0InterruptHandler<peripherals::CAN1>;
+    CAN1_TX => can::TxInterruptHandler<peripherals::CAN1>;
+    CAN1_RX0 => can::Rx0InterruptHandler<peripherals::CAN1>;
     CAN1_RX1 => can::Rx1InterruptHandler<peripherals::CAN1>;
     CAN1_SCE => can::SceInterruptHandler<peripherals::CAN1>;
     CAN2_TX => can::TxInterruptHandler<peripherals::CAN2>;
@@ -147,6 +165,21 @@ pub fn init() -> embassy_stm32::Peripherals {
     embassy_stm32::init(config)
 }
 
+/// 把一个引脚切成模拟输入（ADC 用）。
+///
+/// embassy-stm32 0.6 **没有**公开的 `Analog` 引脚类型，只能用 `Flex` 做一次
+/// "建 → 设模拟 → drop"。`Flex` 的 `Drop` 会调 `set_as_disconnected()`，
+/// 在 gpio_v1 上它写的就是模拟模式（CNF=11 / MODE=00），
+/// 所以 drop 完状态正好是我们要的。
+///
+/// 为什么必须显式切：复位后所有脚都是"浮空输入"，数字输入的施密特触发器
+/// 仍然上电。ADC 分压网络的内阻有 25 kΩ（100k 串 33k 的并联值），
+/// 输入级的漏电流会在上面产生可见误差，而且容易拾取干扰。
+fn set_analog(pin: Peri<'static, impl Pin>) {
+    let mut f = Flex::new(pin);
+    f.set_as_analog();
+}
+
 /// 把外设组装成 [`Board`]。
 ///
 /// CAN 的波特率在 `Can::new` 之后单独设（`modify_config` 的 Drop 才生效），
@@ -160,6 +193,20 @@ pub fn take(p: embassy_stm32::Peripherals) -> Board {
     let key = Input::new(p.PC5, Pull::Up);
     let esp_ready = Input::new(p.PB14, Pull::Down);
     let j1708_de = Output::new(p.PC4, Level::Low, Speed::Low);
+
+    // ---- ADC 输入引脚全部切模拟模式 ----
+    //
+    // 顺序对应 `vci_core::adc::CHANNELS`，改了这里就得同步改那张表。
+    set_analog(p.PA0); // ADC_VBAT   IN0   100k+10k  → 36.3 V
+    set_analog(p.PA4); // ADC_CANH   IN4   100k+33k  → 13.3 V
+    set_analog(p.PA5); // ADC_CANL   IN5   100k+33k  → 13.3 V
+    set_analog(p.PA6); // ADC_J1708P IN6   100k+33k  → 13.3 V
+    set_analog(p.PA7); // ADC_J1708N IN7   100k+33k  → 13.3 V
+    set_analog(p.PB0); // ADC_CEXH   IN8   100k+33k  → 13.3 V
+    set_analog(p.PB1); // ADC_CEXL   IN9   100k+33k  → 13.3 V
+    set_analog(p.PC0); // PROBE_CH1  IN10  直通      → 3.3 V
+    set_analog(p.PC1); // PROBE_CH2  IN11  直通      → 3.3 V
+    set_analog(p.PC2); // ADC_KLINE  IN12  100k+10k  → 36.3 V
 
     // ---- CAN1（PB8/PB9，自动重映射） ----
     let mut can1 = Can::new(p.CAN1, p.PB8, p.PB9, Irqs);
@@ -177,10 +224,13 @@ pub fn take(p: embassy_stm32::Peripherals) -> Board {
 
     // ---- USART2 ↔ ESP32 ----
     // 引脚顺序是 (rx, tx)：PA3 是 RX，PA2 是 TX。
-    let esp_cfg = UsartConfig {
-        baudrate: ESP_BAUD,
-        ..Default::default()
-    };
+    //
+    // ⚠️ `usart::Config` 是 `#[non_exhaustive]`（`src/usart/mod.rs:196`），
+    // 外部 crate **不能**用结构体字面量构造，`..Default::default()` 这种
+    // functional-update 写法同样会被 E0639 拦下。
+    // 只能先 `default()` 再逐字段赋值。
+    let mut esp_cfg = UsartConfig::default();
+    esp_cfg.baudrate = ESP_BAUD;
     // SAFETY: 这些 static mut 只在初始化时取一次可变引用，
     // 之后所有权随 BufferedUart 走，不会再被别处访问。
     let esp = unsafe {
@@ -199,11 +249,9 @@ pub fn take(p: embassy_stm32::Peripherals) -> Board {
     // ---- USART3 ↔ J1708 ----
     // eager_reads = Some(1)：每个字节到达就唤醒一次，
     // 这样 `read()` 返回的时刻能用来估算帧间隔。
-    let j1708_cfg = UsartConfig {
-        baudrate: J1708_BAUD,
-        eager_reads: Some(1),
-        ..Default::default()
-    };
+    let mut j1708_cfg = UsartConfig::default();
+    j1708_cfg.baudrate = J1708_BAUD;
+    j1708_cfg.eager_reads = Some(1);
     let j1708 = unsafe {
         BufferedUart::new(
             p.USART3,
@@ -218,11 +266,9 @@ pub fn take(p: embassy_stm32::Peripherals) -> Board {
     .unwrap();
 
     // ---- UART4 ↔ K 线 ----
-    let kline_cfg = UsartConfig {
-        baudrate: KLINE_BAUD,
-        eager_reads: Some(1),
-        ..Default::default()
-    };
+    let mut kline_cfg = UsartConfig::default();
+    kline_cfg.baudrate = KLINE_BAUD;
+    kline_cfg.eager_reads = Some(1);
     let kline = unsafe {
         BufferedUart::new(
             p.UART4,

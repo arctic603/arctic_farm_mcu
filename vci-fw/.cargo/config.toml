@@ -1,17 +1,13 @@
-# 交叉编译目标：Cortex-M3（STM32F105 是 Cortex-M3，不是 M4，没有 FPU）
+# 这个文件只在"当前目录位于 vci-fw 或更深"时生效。
+#
+# 只保留 [build] target：让在 vci-fw 目录里直接敲 cargo build / cargo run
+# 就能出固件，不用每次手打 --target。
+#
+# 其余配置（runner / rustflags / alias）统一放在**仓库根**的
+# .cargo/config.toml，避免两处维护、改一处漏一处。
+
 [build]
+# Cortex-M3。
+# STM32F105 是 Cortex-M3，不是 M4，没有 FPU，
+# 所以是 thumbv7m-none-eabi 而不是 thumbv7em-none-eabihf。
 target = "thumbv7m-none-eabi"
-
-[target.thumbv7m-none-eabi]
-# 烧录/调试用 probe-rs。没有 probe-rs 的话改成
-#   runner = "openocd -f interface/stlink.cfg -f target/stm32f1x.cfg"
-runner = "probe-rs run --chip STM32F105RCT6"
-
-# -Tlink.x 来自 cortex-m-rt；memory.x 由 build.rs 加进搜索路径。
-# 如果链接期报 "cannot specify -T more than once"，说明你的 cortex-m-rt
-# 版本已经自动加了，把这一行删掉即可。
-rustflags = ["-C", "link-arg=-Tlink.x"]
-
-[env]
-# 让 cargo 不要把 .cargo/config.toml 里的 rustflags 覆盖掉
-CARGO_BUILD_RUSTFLAGS = ""

@@ -1,4 +1,4 @@
-# Arctic603 V1.2 —— Rust 工作区
+# Arctic603 V1.3 —— Rust 工作区
 #
 # 三个 crate 的分工：
 #   vci-core  与平台无关的协议核心（no_std，零依赖）：SLIP 链路、上行帧、
@@ -21,3 +21,27 @@ repository = "https://github.com/arctic603/vci"
 
 [workspace.dependencies]
 vci-core = { path = "vci-core", version = "0.1.0" }
+
+# ---------------------------------------------------------------------------
+# 编译配置
+#
+# ⚠️ 必须写在这里。cargo 只认**工作区根**的 [profile.*]，
+#    成员 crate（vci-fw / vci-host）里写了会被静默忽略，不报错、不警告，
+#    然后你会奇怪"为什么 release 没开 LTO"。
+# ---------------------------------------------------------------------------
+
+# 固件要进 256 KB Flash，所以按体积优化 + 全程序 LTO。
+# debug = true 不能省：probe-rs 靠 DWARF 做源码级断点和反汇编对照，
+# 关掉之后出问题只能看地址。
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = true
+
+# dev 不用于调试，只用于快速迭代"能不能过编译"。
+# embassy 的 async 状态机在 opt-level = 0 下代码体积会膨胀好几倍，
+# 链接时间也长，所以这里直接给 1。
+# 真要单步调试再临时改成 0（`CARGO_PROFILE_DEV_OPT_LEVEL=0 cargo flash`）。
+[profile.dev]
+opt-level = 1

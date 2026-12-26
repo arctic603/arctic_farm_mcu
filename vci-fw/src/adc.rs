@@ -12,7 +12,7 @@
 
 use vci_core::adc::{self, CHANNEL_COUNT};
 
-use embassy_stm32::pac;
+use embassy_stm32::{pac, peripherals, Peri};
 
 /// 单次转换的最大等待循环数。
 ///
@@ -23,9 +23,15 @@ const EOC_TIMEOUT: u32 = 2_000_000;
 
 /// ADC 驱动。
 ///
-/// 只持有 `ADC1` 外设，不占引脚：引脚在 [`init_pins`] 里统一改成模拟输入。
+/// 只持有 `ADC1` 外设，不占引脚：引脚在 [`crate::board::take`] 里
+/// 统一切成模拟输入（`set_analog`）。
+///
+/// 寄存器访问走 `pac::ADC1` 这个 ZST 常量。metapac 把每个外设都生成为
+/// 一个 `Copy` 的常量值（跟 `pac::RCC`、`pac::FLASH` 一个用法），
+/// 所以不需要从 `Peri` 里"取"寄存器块。
 pub struct Adc1 {
-    _peri: pac::ADC1,
+    /// ADC1 的所有权。只用来"占住"，防止别处再取一次。
+    _peri: Peri<'static, peripherals::ADC1>,
 }
 
 impl Adc1 {
@@ -33,11 +39,9 @@ impl Adc1 {
     ///
     /// 采样时间统一用 239.5 周期（12 MHz 下约 20 µs），
     /// 这是 10 Hz 轮询下精度和速度最平衡的选择。
-    pub fn new(peri: pac::ADC1) -> Self {
+    pub fn new(_peri: Peri<'static, peripherals::ADC1>) -> Self {
         // 时钟：ADC 挂在 APB2 上，ADCPRE 由 embassy 的 rcc 配置成 /6（12 MHz）。
         pac::RCC.apb2enr().modify(|w| w.set_adc1en(true));
-
-        let adc = Self { _peri: peri };
 
         // 上电
         pac::ADC1.cr2().modify(|w| w.set_adon(true));
@@ -66,8 +70,13 @@ impl Adc1 {
         // 规则通道序列只有 1 个
         pac::ADC1.sqr1().modify(|w| w.set_l(0));
 
-        // 所有通道统一 239.5 周期
-        // SMPR2 管 CH0..CH9（每通道 3 bit），SMPR1 管 CH10..CH17。
+        // 所有通道统一 239.5 周期。
+        //
+        // SMPR2 管 CH0..CH9（10 个 3-bit 字段，索引 0..10），
+        // SMPR1 管 CH10..CH17（8 个 3-bit 字段，索引 0..8）。
+        // 已核对 `stm32-metapac 21.0.0` 的 `peripherals/adc_f1.rs`：
+        // `Smpr2::set_smp` 里是 `assert!(n < 10)`、`Smpr1::set_smp` 里
+        // 是 `assert!(n < 8)`，所以两个循环的初值都从 0 开始。
         pac::ADC1.smpr2().write(|w| {
             for ch in 0..10 {
                 w.set_smp(ch, pac::adc::vals::SampleTime::CYCLES239_5);
@@ -79,7 +88,7 @@ impl Adc1 {
             }
         });
 
-        adc
+        Self { _peri }
     }
 
     /// 单次采样一个通道，返回 12 位原始码值。

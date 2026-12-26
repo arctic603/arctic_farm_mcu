@@ -1,0 +1,41 @@
+# Arctic603 V1.3 —— 工作区级 cargo 配置
+#
+# 为什么放在仓库根：cargo 从**当前目录**向上逐级找 .cargo/config.toml 并合并。
+# 放在根上，三个 crate 在任何目录下都能拿到同一套 target 配置；
+# 只放在 vci-fw 里的话，只有在 vci-fw 目录下敲命令才生效，
+# 在根目录跑 `cargo build -p vci-fw` 就链接不过。
+#
+# ⚠️ 这里**故意不设** [build] target。
+#    vci-core 的单元测试和 vci-host 都要跑在宿主机上，
+#    全局默认 target 会把它们一起拽去交叉编译。
+#    固件的默认 target 单独放在 vci-fw/.cargo/config.toml 里，
+#    只在 vci-fw 目录下生效。
+#
+# 用法（在仓库根敲）：
+#   cargo fw                 # 编译固件（release）
+#   cargo flash              # 编译 + probe-rs 烧录
+#   cargo host -- -q dump.bin    # 跑上位机解码
+#   cargo coretest           # 跑协议核心的单元测试
+
+[target.thumbv7m-none-eabi]
+# 烧录/调试用 probe-rs：
+#   cargo install probe-rs --features run
+# 没装的话可以换成 openocd：
+#   runner = "openocd -f interface/stlink.cfg -f target/stm32f1x.cfg"
+runner = "probe-rs run --chip STM32F105RCT6"
+
+# -Tlink.x 来自 cortex-m-rt；memory.x 由 vci-fw/build.rs 加进搜索路径。
+# 如果链接期报 "cannot specify -T more than once"，说明你的 cortex-m-rt
+# 版本已经自动加了，把这行删掉。
+rustflags = ["-C", "link-arg=-Tlink.x"]
+
+[alias]
+# 固件：编译 / 烧录。显式带 --target，这样在仓库根也能直接跑。
+fw    = "build --release -p vci-fw --target thumbv7m-none-eabi"
+flash = "run   --release -p vci-fw --target thumbv7m-none-eabi"
+
+# 上位机。参数这样传：cargo host -- -q dump.bin
+host  = "run --release -p vci-host"
+
+# 协议核心的单元测试（vci-core 是 no_std + 零依赖，测试跑在宿主机上）
+coretest = "test -p vci-core"

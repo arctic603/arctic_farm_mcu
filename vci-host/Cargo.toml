@@ -18,5 +18,5 @@ path = "src/main.rs"
 # 这样这个工具在 CI 里也能跑，不会因为少了串口驱动编不过。
 vci-core = { workspace = true }
 
-[profile.release]
-opt-level = 2
+# 注意：这里**不能**写 [profile.release]。cargo 只读工作区根的 profile，
+# 成员里写的会被静默忽略。统一的优化配置见仓库根 Cargo.toml。

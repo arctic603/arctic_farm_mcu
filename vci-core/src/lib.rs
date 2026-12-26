@@ -1,6 +1,6 @@
 //! # vci-core
 //!
-//! Arctic603 V1.2 采集板的**协议核心**，与硬件平台无关，`no_std`，零外部依赖。
+//! Arctic603 V1.3 采集板的**协议核心**，与硬件平台无关，`no_std`，零外部依赖。
 //!
 //! 这一层只做两件事：
 //!
@@ -45,8 +45,12 @@ pub mod slip;
 /// 与 `Cargo.toml` 里的版本保持一致，用于链路握手的固件自报。
 pub const VERSION: &str = "0.1.0";
 
-/// 板卡标识，写进 STATUS 帧，方便上位机区分多台设备。
-pub const BOARD_NAME: &str = "Arctic603-V1.2";
+/// 板卡标识。
+///
+/// 目前**没有**编进任何上行帧——[`link::Status`] 的 27 字节里没有板卡名字段，
+/// 上位机区分设备靠的是串口号 / 各台设备自己的配置。
+/// 留这个常量是为了以后加"设备信息"帧（`link::msg` 里还没分配）时直接用。
+pub const BOARD_NAME: &str = "Arctic603-V1.3";
 
 /// MCU 型号，仅用于自报。
 pub const MCU_NAME: &str = "STM32F105RCT6";

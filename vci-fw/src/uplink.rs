@@ -28,7 +28,7 @@ use core::sync::atomic::Ordering;
 use embassy_futures::select::{select3, Either3};
 use embassy_stm32::usart::{BufferedUartRx, BufferedUartTx};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::channel::{Channel, Receiver, Sender};
+use embassy_sync::channel::{Channel, Receiver};
 use embassy_time::{Duration, Instant, Timer};
 use embedded_io_async::{Read, Write};
 use vci_core::{can as cancore, kline, link, slip};

@@ -1,6 +1,6 @@
 [package]
 name = "vci-fw"
-description = "Arctic603 V1.2 采集板固件（STM32F105RCT6）"
+description = "Arctic603 V1.3 采集板固件（STM32F105RCT6）"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -18,21 +18,39 @@ vci-core = { workspace = true }
 # embassy-stm32 0.6 的 default feature 只有 "rt"（链接脚本 + 向量表），
 # 关掉默认值再逐个打开，避免把用不到的外设驱动全编进来。
 #
-# 注意 executor-thread：embassy-stm32 0.6 自己实现了 STM32 专用的
-# executor 平台（带低功耗 WFE 休眠），并明确要求在 embassy-executor
-# 上**不要**再开 platform-cortex-m / executor-thread，否则 __pender
-# 会重复定义。所以这里只由 embassy-stm32 提供平台。
+# ⚠️ 这里**绝对不能**开 `executor-thread`（或 `executor-interrupt`）。
+#
+# embassy-stm32 的 `_executor` 特性会强制打开 `low-power`，而 `low-power`
+# 在 STM32F1 上编译不过——这是上游 bug，不是我们用法的问题：
+#   · src/lib.rs:135        `#[cfg(all(rtc, not(rtc_v1)))] pub mod rtc;`
+#                           F1 带 rtc_v1，所以整个 crate::rtc 模块不存在。
+#   · src/time_driver/mod.rs:32  `LPTimeDriver::set_rtc(.., rtc: crate::rtc::Rtc)`
+#   · src/time_driver/gp16.rs:20 `#[cfg(feature="low-power")] use crate::rtc::Rtc;`
+#                           ↑ 这两处只 gate 在 low-power 上，没排除 rtc_v1。
+# 结果就是：F1 + low-power = 引用不存在的模块 = 编译失败。
+#
+# 所以执行器平台改由下面的 embassy-executor 提供（见下）。
 embassy-stm32 = { version = "0.6", default-features = false, features = [
     "rt",
     "stm32f105rc",
     "time",
     "time-driver-tim2",
-    "executor-thread",
 ] }
 
-# 0.10 起不再需要 task-arena-size-*（任务栈编译期静态分配）。
-# 平台特性由上面的 embassy-stm32/executor-thread 提供，这里必须留空。
-embassy-executor = { version = "0.10", default-features = false }
+# 执行器平台。两个特性**必须同时**开，缺一个都编不过：
+#   platform-cortex-m —— 选中 cortex-m 平台实现，同时打开 `_platform`
+#                        （`_platform` 才会让 crate 根 `pub use platform::*`）
+#   executor-thread   —— 真正提供 `Executor`、`#[main]` 宏展开要用的
+#                        `::embassy_executor::Executor`，以及 `__pender`
+#                        符号的实现（platform/cortex_m.rs 里 mod thread
+#                        整块 gate 在 executor-thread 上）
+# 只开 platform-cortex-m 的话，`Executor` 和 `main` 都不存在。
+#
+# 0.10 起不再需要 task-arena-size-*（任务栈编译期静态分配那套已经删了）。
+embassy-executor = { version = "0.10", default-features = false, features = [
+    "platform-cortex-m",
+    "executor-thread",
+] }
 
 embassy-time = { version = "0.5", default-features = false, features = [
     "tick-hz-1_000_000",
@@ -54,11 +72,6 @@ cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 panic-halt = "1"
 
-[profile.release]
-opt-level = "s"
-lto = true
-codegen-units = 1
-debug = true
-
-[profile.dev]
-opt-level = 1
+# ⚠️ 这里**不能**写 [profile.release] / [profile.dev]。
+# cargo 只读工作区根（F:\farmer\Cargo.toml）的 profile，
+# 成员里写的会被静默忽略。优化参数统一在根上维护。

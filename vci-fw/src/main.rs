@@ -1,4 +1,4 @@
-//! Arctic603 V1.2 采集板固件入口。
+//! Arctic603 V1.3 采集板固件入口。
 //!
 //! ## 板子上的角色分工
 //!
@@ -60,11 +60,20 @@ const CAN1_BANKS: u8 = 14;
 
 /// 主函数。
 ///
-/// 注意 `executor = "embassy_stm32::executor::Executor"`：
-/// embassy-stm32 自己提供了带 WFE 休眠的 STM32 专用 executor 平台，
-/// 所以 Cargo.toml 里**不能**再给 embassy-executor 开
-/// `platform-cortex-m` / `executor-thread`，否则 `__pender` 会重复定义。
-#[embassy_executor::main(executor = "embassy_stm32::executor::Executor", entry = "cortex_m_rt::entry")]
+/// 执行器平台由 `embassy-executor` 提供（Cargo.toml 里开了
+/// `platform-cortex-m` + `executor-thread`），所以这里**不传任何参数**：
+/// `#[embassy_executor::main]` 在 cortex-m 上的默认展开就是
+/// ```ignore
+/// let mut executor = ::embassy_executor::Executor::new();
+/// executor.run(|spawner| spawner.spawn(__embassy_main(spawner).unwrap()))
+/// ```
+/// 即默认 executor = `::embassy_executor::Executor`、
+/// 默认 entry = `cortex_m_rt::entry`。
+///
+/// 老写法 `#[embassy_executor::main(executor = "embassy_stm32::executor::Executor", entry = "cortex_m_rt::entry")]`
+/// 是 embassy-stm32 自带 executor 时代的产物，现在两个参数都不能要：
+/// `embassy_stm32::executor` 模块在 F1 上根本编不出来（见 Cargo.toml 注释）。
+#[embassy_executor::main]
 async fn main(spawner: Spawner) {
     let p = board::init();
     let mut b = board::take(p);

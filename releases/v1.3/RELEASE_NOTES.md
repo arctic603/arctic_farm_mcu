@@ -91,19 +91,87 @@ BOOT0 硬接 GND、NRST 无复位电路，ROM DFU 进不去。
 ## 固件状态
 
 本版本**只包含硬件**。`vci-core` / `vci-fw` / `vci-host`（Rust + embassy-stm32）
-已随本次提交入库，但**尚未通过编译验证**：
+已随本次提交入库。
 
-- `vci-core`、`vci-host`：`cargo check` 通过 ✅
-- `vci-fw`：**编译失败** ❌ —— `embassy-stm32 0.6.0` 对 STM32F1（`rtc_v1`）开启
-  `low-power` 时引用了被 gate 掉的 `crate::rtc` 模块，属上游 bug。
-  而 `embassy-stm32` 的 `_executor` feature 强制依赖 `low-power`，
-  所以 F1 系列无法使用 embassy-stm32 自带的 executor。
-  绕过方案：改用 `embassy-executor` 的 `platform-cortex-m` 自建执行器，
-  或等 embassy 修复后升级。
+### 上游阻塞与规避
+
+`embassy-stm32 0.6.0` 对 STM32F1（`rtc_v1`）开启 `low-power` 时引用了被 gate 掉的
+`crate::rtc` 模块（`src/lib.rs:135` 把 `pub mod rtc` 限制在 `not(rtc_v1)`，
+而 `src/time_driver/mod.rs:32`、`src/time_driver/gp16.rs:20` 只 gate 在
+`low-power` 上）。而 `embassy-stm32` 的 `_executor` feature 强制依赖 `low-power`
+（`_executor = ["dep:embassy-executor", "low-power"]`），
+所以 **F1 系列无法使用 embassy-stm32 自带的 executor**。
+
+规避方案（已落地）：embassy-stm32 **不启用** `executor-thread`，
+执行器平台改由 `embassy-executor` 提供，同时打开
+`platform-cortex-m` + `executor-thread` 两个 feature。
+
+### 本轮已改（尚未编译验证）
+
+| 文件 | 改动 |
+|---|---|
+| `vci-fw/Cargo.toml` | 去掉 embassy-stm32 的 `executor-thread`；embassy-executor 加 `platform-cortex-m` + `executor-thread`；删掉被 workspace 忽略的 `[profile.*]` |
+| `Cargo.toml`（根） | 新增 `[profile.release]`（`opt-level="s"` + LTO + `codegen-units=1` + `debug=true`）与 `[profile.dev]`（`opt-level=1`）；首行 `V1.2` → `V1.3` |
+| `vci-fw/src/board.rs` | `USB_HP_CAN1_TX`/`USB_LP_CAN1_RX0` → **`CAN1_TX`/`CAN1_RX0`**（F105 上无前者）；补 10 路 ADC 引脚的 `Flex::set_as_analog()`；**`UsartConfig` 三处字面量改逐字段赋值**（见下） |
+| `vci-fw/src/adc.rs` | `Adc1::new` 收 `Peri<'static, ADC1>`（原来错写成 `pac::ADC1`） |
+| `vci-fw/src/bus.rs` | `j1708_task`/`kline_task` 的 `rx` 补 `mut`；CAN 波特率加**标准值白名单**（`set_bitrate` 内部是 `calc_can_timings().unwrap()`，非标准值会 panic） |
+| `vci-fw/src/main.rs` | `#[embassy_executor::main]` 去掉过时的 `executor =`/`entry =` 参数 |
+| `vci-fw/src/uplink.rs` | 删掉未使用的 `Sender` import |
+| `vci-fw/memory.x` | 删掉 `_heap_len` / `_stack_size`（cortex-m-rt 0.7.7 已不使用这两个符号） |
+| `.cargo/config.toml`（根，新增） | target/runner/rustflags/alias 归位；`vci-fw/.cargo/config.toml` 只留 `[build] target` |
+| `vci-core/src/lib.rs` | `BOARD_NAME` → `Arctic603-V1.3`；修正"写进 STATUS 帧"的错误描述 |
+
+### 本轮静态核对新发现的问题
+
+**① `usart::Config` 是 `#[non_exhaustive]`（`src/usart/mod.rs:196`）**
+
+`#[non_exhaustive]` 的 struct 在**外部 crate** 里不能用任何结构体字面量构造，
+包括 `Config { baudrate: x, ..Default::default() }` 这种 functional-update 写法
+（E0639: cannot create non-exhaustive struct using struct expression）。
+
+→ 三处（USART2 / USART3 / UART4）全部改成：
+
+```rust
+let mut cfg = UsartConfig::default();
+cfg.baudrate = ESP_BAUD;
+cfg.eager_reads = Some(1);
+```
+
+> 注：`embassy_stm32::Config`（`src/lib.rs:272`）和 `rcc::Config`（`src/rcc/f013.rs:88`）
+> 同样是 `#[non_exhaustive]`，但我们在 `init()` 里用的是 `Config::default()` + 逐字段赋值，
+> 本来就没踩这个坑。`Hse` / `Pll` 不是 `#[non_exhaustive]`，字面量构造合法。
+
+**② `bind_interrupts!` 一个向量挂多个 handler —— 合法，已核实**
+
+宏定义（`src/lib.rs:220-223`）是 `$irq:ident => $( $handler:ty ),*;`，
+逗号分隔多个 handler，展开成同一个 `unsafe extern "C" fn $irq()` 里依次调
+`Handler::on_interrupt()`。
+
+TIM2 在 `metadata_0119.rs` 里 `UP` / `CC` / `TRG` / `COM` / `BRK` 五个 signal
+**全部映射到同一个 interrupt `TIM2`（number 28）**，所以：
+
+```rust
+TIM2 => UpdateInterruptHandler<TIM2>, CaptureCompareInterruptHandler<TIM2>;
+```
+
+两个 handler 都实现 `Handler<typelevel::TIM2>`，能挂在同一个向量上。
+`CaptureCompareInterruptHandler<T: GeneralInstance1Channel>` 的约束也满足：
+`TIM2` 的 block 是 `TIM_GP16`，走 `impl_general_1ch!` → `impl_general_2ch!` →
+`GeneralInstance4Channel`，继承链上包含 `GeneralInstance1Channel`。
+
+**③ `time-driver-tim2` feature 存在**
+
+`Cargo.toml:3148` `time-driver-tim2 = ["_time-driver"]`，走 `gp16.rs`。
+`gp16.rs:8` 无条件 `use critical_section::CriticalSection`，
+而 `critical-section = "1.1"` 在 embassy-stm32 里是**非可选**依赖（第 3193 行），
+所以非 `low-power` 下也能编过。
+
+⚠️ **本机不执行编译**（用户明确要求），以上改动只做了逐条 API 静态核对。
+首次编译可能需要微调的位置见提交说明。
 
 固件引脚定义已与 V1.3 PCB 逐脚核对一致（PB4~PB7 灯、PC4 J1708_DE、PC5 按键、
 PB14 ESP_READY、PB8/PB9 CAN1、PB12/PB13 CAN2、PA2/PA3 USART2、
-PB10/PB11 USART3、PC10/PC11 UART4）。
+PB10/PB11 USART3、PC10/PC11 UART4；ADC 十路 PA0/PA4~PA7/PB0/PB1/PC0~PC2）。
 
 ## 协议支持
 
