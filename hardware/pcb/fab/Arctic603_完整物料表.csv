@@ -1,0 +1,71 @@
+﻿位号,名称,封装,层,加工方式,采购来源,焊盘数,备注
+C1,100nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C10,100nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C11,6.8nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C12,39pF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C13,10uF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C14,100nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C15,220uF,C_1206_3216Metric,Top,SMT 贴片,立创包工包料,2,
+C16,100nF,C_0805_2012Metric,Bottom,手工焊,立创购买,2,
+C17,100nF,C_0805_2012Metric,Bottom,手工焊,立创购买,2,
+C18,10uF,C_1206_3216Metric,Bottom,手工焊,立创购买,2,
+C19,1n,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C2,100nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C20,100nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C3,22pF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C4,22pF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C5,4.7uF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C6,2.2uF/100V,C_1210_3225Metric,Top,SMT 贴片,立创包工包料,2,
+C7,22uF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C8,100nF,C_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+C9,100uF,C_1206_3216Metric,Top,SMT 贴片,立创包工包料,2,
+D1,SMBJ33A,D_SMB,Top,SMT 贴片,立创包工包料,2,
+D2,SS36,D_SMA,Top,SMT 贴片,立创包工包料,2,
+D3,B560C,D_SMC,Top,SMT 贴片,立创包工包料,2,
+D4,NUP2105L,D_SOT-23,Top,SMT 贴片,立创包工包料,3,CAN1(J1939) 总线 TVS，双向 24V，料号 C284104
+D5,NUP2105L,D_SOT-23,Top,SMT 贴片,立创包工包料,3,CAN2(CANEX) 总线 TVS，双向 24V，料号 C284104
+F1,1.5A/72V,Fuse_1206_3216Metric,Top,SMT 贴片,立创包工包料,2,
+J1,OBD-II_16pin,OBD_Male_RA_16P,Top,手工焊,自购,16,2.0mm 大孔，插装好焊；必须 24V Type B 版本
+J4,USB_C_16P,USB_C_Receptacle_HRO_TYPE-C-31-M-12,Top,SMT 贴片 + 二次手焊,立创包工包料,22,16 引脚 SMT 已焊；4 个屏蔽脚为通孔，需手焊（2 个 0.65 定位孔不用焊）
+J5,SWD_POGO,SWD_POGO_3,Top,不加工,不需要,3,纯测试焊盘，用探针接触
+J6,DBG_POGO_3,DBG_POGO_3,Top,不加工,不需要,3,纯测试焊盘，用探针接触
+J7,BOOT0_SEL,JMP_2PAD_2.54mm,Bottom,手工焊,自购配件,2,需另配 2.54mm 跳线帽
+L2,10uH/3A,L_Changjiang_FXL0630,Top,SMT 贴片,立创包工包料,2,
+LED1,PWR,LED_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,绿 KT-0805G (C2297) 电源指示
+LED2,CAN1,LED_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,红 NCD0805R1 (C84256) CAN1 通讯
+LED3,CAN2,LED_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,黄 KT-0805Y (C2296) CAN2 通讯
+LED4,BT,LED_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,蓝 XL-2012UBC (C965817) 蓝牙指示
+R24,53.6k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R25,10.2k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R26,300k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R27,51.1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R28,162k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R29,13k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R3,1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R31,5.1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R32,5.1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R33,10k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R34,10k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R35,10k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R36,1M,R_0805_2012Metric,Bottom,手工焊,立创购买,2,
+R37,10k,R_0603_1608Metric,Bottom,手工焊,立创购买,2,全板最小 0603，需镊子+放大镜
+R38,10k,R_0805_2012Metric,Bottom,手工焊,立创购买,2,
+R39,10k,R_0805_2012Metric,Bottom,手工焊,立创购买,2,
+R4,1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R40,20k,R_0805_2012Metric,Bottom,手工焊,立创购买,2,
+R5,510R,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R6,100k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R7,10k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R8,1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+R9,1k,R_0805_2012Metric,Top,SMT 贴片,立创包工包料,2,
+SW2,B3U-1000P,SW_SPST_B3U-1000P,Top,SMT 贴片,立创包工包料,2,
+U1,STM32F105RCT6,LQFP-64_10x10mm_P0.5mm,Top,SMT 贴片,立创包工包料,64,
+U10,ADuM4160BRWZ,SOIC-16W_7.5x10.3mm_P1.27mm,Bottom,手工焊,立创购买,16,全板最难：SOIC-16W 1.27mm，需拖焊
+U2,TJA1051T/3,SOIC-8_3.9x4.9mm_P1.27mm,Top,SMT 贴片,立创包工包料,8,
+U3,TJA1051T/3,SOIC-8_3.9x4.9mm_P1.27mm,Top,SMT 贴片,立创包工包料,8,
+U4,SN65HVD1782DR,SOIC-8_3.9x4.9mm_P1.27mm,Top,SMT 贴片,立创包工包料,8,通用版（非车规 Q1），¥3.06 vs ¥39.36
+U5,L9637D,SO-8_3.9x4.9mm_P1.27mm,Top,不上料(DNP),不需要,8,立创 L9637D(C52219) 已停售；焊盘保留，后续可自购 E-L9637D(C1543935) 手焊
+U7,TPS54360DDAR,TI_SO-PowerPAD-8_ThermalVias,Top,SMT 贴片,立创包工包料,19,
+U8,AMS1117-3.3,SOT-223-3_TabPin2,Top,SMT 贴片,立创包工包料,4,
+U9,ESP32-C3-WROOM-02-N4,ESP32-C3-WROOM-02U,Top,SMT 贴片,立创包工包料,40,板载天线版（封装 18x20 对应 02，非 02U）
+Y1,8MHz,Crystal_HC49-4H_Vertical,Top,手工焊,自购,2,HC-49S 立式，两脚插装

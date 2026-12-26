@@ -52,3 +52,25 @@ desktop.ini
 # 锁定依赖版本是复现构建的前提，必须入库。
 target/
 **/target/
+
+# ==== 本地临时 / 备份 / 可再生产物（2026-12-26 补充）====
+# WorkBuddy 会话目录
+/.workbuddy/
+# KiCad 自动历史
+hardware/pcb/.history/
+# 分析脚本与临时渲染图
+hardware/pcb/_*/
+hardware/pcb/*.png
+hardware/pcb/*.kicad_prl
+# 手工备份的板子/原理图快照
+hardware/pcb/Arctic603_before*.kicad_sch
+hardware/pcb/Arctic603_slim_before*.kicad_pcb
+hardware/pcb/Arctic603_slim_pre*.kicad_pcb
+# DRC/ERC 中间报告
+hardware/pcb/*_drc_violations.json
+# 早期版本报告（已被 下单引导 / SMT与手焊分工 取代）
+hardware/pcb/Arctic603_Slim_*.html
+# fab 目录内的重复件与中间产物
+**/fab/_gerber_new/
+**/fab/*.bak.csv
+**/fab/*_drc*.rpt

@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arctic603-S 投板下单引导 · 嘉立创</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1a1d21; --ink2:#4a5158; --ink3:#7b848d;
+    --line:#e3e6ea; --line2:#eef1f4;
+    --accent:#0f9d58; --accent-d:#0b7a44; --accent-bg:#eaf7f0;
+    --warn:#c2410c; --warn-bg:#fff5eb; --warn-line:#f6d3b4;
+    --info:#1d4ed8; --info-bg:#eef3ff; --info-line:#cdd9f8;
+    --step:#1a1d21;
+    --radius:14px;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px; margin:0 auto; padding:0 20px 80px}
+
+  /* ---------- header ---------- */
+  header{
+    background:linear-gradient(135deg,#0f9d58 0%,#0b7a44 55%,#085c34 100%);
+    color:#fff; padding:44px 0 38px; margin-bottom:28px;
+    box-shadow:0 2px 16px rgba(11,122,68,.18);
+  }
+  header .wrap{padding-bottom:0}
+  .eyebrow{
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    opacity:.78; margin-bottom:10px; font-weight:600;
+  }
+  h1{margin:0 0 10px; font-size:30px; font-weight:700; letter-spacing:-.01em; line-height:1.3}
+  .sub{opacity:.9; font-size:14.5px; max-width:640px}
+  .specs{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+  .chip{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.26);
+    padding:5px 11px; border-radius:999px; font-size:12.5px; font-weight:500;
+    backdrop-filter:blur(4px);
+  }
+
+  /* ---------- sections ---------- */
+  section{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:26px 28px; margin-bottom:20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  h2{
+    margin:0 0 6px; font-size:20px; font-weight:700; letter-spacing:-.005em;
+    display:flex; align-items:baseline; gap:10px;
+  }
+  h2 .num{
+    font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-bg);
+    border:1px solid #c9e8d7; border-radius:6px; padding:2px 8px; letter-spacing:.04em;
+    flex:none;
+  }
+  .lead{color:var(--ink2); font-size:14px; margin:0 0 18px}
+  h3{font-size:15.5px; font-weight:700; margin:22px 0 10px}
+  h3:first-of-type{margin-top:4px}
+  p{margin:0 0 12px}
+  ul,ol{margin:0 0 12px; padding-left:22px}
+  li{margin-bottom:7px}
+  li:last-child{margin-bottom:0}
+  strong{font-weight:650}
+  code{
+    font-family:var(--mono); font-size:13px; background:#f2f4f7;
+    border:1px solid var(--line2); border-radius:5px; padding:1px 5px;
+    color:#b3306a; white-space:nowrap;
+  }
+  a{color:var(--info); text-decoration:none; border-bottom:1px solid #c7d4fb}
+  a:hover{border-bottom-color:var(--info)}
+
+  /* ---------- tables ---------- */
+  .tbl{width:100%; border-collapse:collapse; font-size:13.8px; margin:4px 0 14px}
+  .tbl th{
+    text-align:left; font-weight:650; font-size:12.5px; color:var(--ink3);
+    text-transform:uppercase; letter-spacing:.05em;
+    padding:9px 12px; border-bottom:1.5px solid var(--line); white-space:nowrap;
+  }
+  .tbl td{padding:10px 12px; border-bottom:1px solid var(--line2); vertical-align:top}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl tbody tr:hover{background:#fafbfc}
+  .tbl .mono{font-family:var(--mono); font-size:12.6px}
+  .tbl .num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tbl .muted{color:var(--ink3)}
+  .tbl tr.grp td{
+    background:#f7f8fa; font-weight:700; font-size:12px; color:var(--ink2);
+    letter-spacing:.06em; padding:8px 12px; border-bottom:1px solid var(--line);
+  }
+  .tbl tr.grp:first-child td{border-top:none}
+  .pick{color:var(--accent-d); font-weight:650}
+  .avoid{color:var(--warn); font-weight:650}
+
+  /* ---------- callouts ---------- */
+  .note{
+    border-radius:10px; padding:13px 16px; margin:14px 0; font-size:14px;
+    border:1px solid; display:flex; gap:11px; align-items:flex-start;
+  }
+  .note .ico{flex:none; font-size:15px; line-height:1.5}
+  .note.warn{background:var(--warn-bg); border-color:var(--warn-line); color:#7c3210}
+  .note.warn strong{color:#9a3412}
+  .note.info{background:var(--info-bg); border-color:var(--info-line); color:#1e3a8a}
+  .note.ok{background:var(--accent-bg); border-color:#c9e8d7; color:#0b5c37}
+  .note p:last-child{margin-bottom:0}
+
+  /* ---------- steps ---------- */
+  .step{
+    display:flex; gap:16px; padding:18px 0; border-bottom:1px dashed var(--line);
+  }
+  .step:last-child{border-bottom:none; padding-bottom:4px}
+  .step .n{
+    flex:none; width:30px; height:30px; border-radius:50%;
+    background:var(--step); color:#fff; font-size:13.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; margin-top:1px;
+  }
+  .step .body{flex:1; min-width:0}
+  .step h4{margin:0 0 7px; font-size:15px; font-weight:700}
+  .step .body > p:last-child{margin-bottom:0}
+  .path{
+    font-family:var(--mono); font-size:12.6px; color:var(--ink3);
+    background:#f7f8fa; border:1px solid var(--line2); border-radius:6px;
+    padding:7px 10px; margin:8px 0; word-break:break-all;
+  }
+
+  /* ---------- checklist ---------- */
+  .chk{list-style:none; padding:0; margin:0}
+  .chk li{
+    display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line2);
+    font-size:14px; align-items:flex-start;
+  }
+  .chk li:last-child{border-bottom:none}
+  .chk .box{
+    flex:none; width:17px; height:17px; border:1.6px solid #cfd6dd; border-radius:4px;
+    margin-top:3px; background:#fff;
+  }
+  .chk .t{flex:1}
+  .chk .t small{display:block; color:var(--ink3); font-size:12.6px; margin-top:2px}
+
+  /* ---------- misc ---------- */
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media(max-width:720px){ .two{grid-template-columns:1fr} }
+  .pill{
+    display:inline-block; font-size:11.5px; font-weight:650; padding:2px 8px;
+    border-radius:999px; letter-spacing:.02em; white-space:nowrap;
+  }
+  .pill.g{background:var(--accent-bg); color:var(--accent-d); border:1px solid #c9e8d7}
+  .pill.o{background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn-line)}
+  .pill.b{background:var(--info-bg); color:var(--info); border:1px solid var(--info-line)}
+  .pill.k{background:#f2f4f7; color:var(--ink2); border:1px solid var(--line)}
+  .foot{
+    text-align:center; color:var(--ink3); font-size:12.5px;
+    padding:26px 0 0; line-height:1.9;
+  }
+  .kbd{
+    font-family:var(--mono); font-size:12px; background:#f2f4f7; border:1px solid var(--line);
+    border-bottom-width:2px; border-radius:4px; padding:1px 6px; color:var(--ink2);
+  }
+  @media print{
+    body{background:#fff; font-size:12px}
+    header{box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+    section{box-shadow:none; break-inside:avoid; page-break-inside:avoid}
+    .step{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">JLCPCB · 下单操作手册</div>
+    <h1>Arctic603-S 投板 + SMT 下单引导</h1>
+    <div class="sub">照着从上往下点就行。三份文件、七个步骤，全部在嘉立创官网完成，不需要装任何软件。</div>
+    <div class="specs">
+      <span class="chip">95.0 × 45.0 mm</span>
+      <span class="chip">2 层 · 1.6 mm</span>
+      <span class="chip">经济型 SMT · 只贴 Top</span>
+      <span class="chip">55 颗贴片 / 231 焊点</span>
+      <span class="chip">丝印 Arctic603-S V1.0</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<div class="note warn" style="margin-bottom:22px">
+  <span class="ico">!</span>
+  <div>
+    <strong>下单之前先看这条：总价约 ¥762，不是 ¥200</strong>
+    <p style="margin-top:4px">你给的预算是 200 以内。这份 BOM 按嘉立创当前规则算下来是 <strong>约 ¥762</strong>，其中
+      <strong>扩展库上料费 ¥500</strong>（25 种扩展库料 × ¥20/种）是大头，而且这笔钱<strong>跟贴几片无关</strong>。
+      器件费只有约 ¥200，很容易让人误以为「200 块能拿下」。</p>
+    <p style="margin-top:6px">想压到 400 以内，得把阻容类全部换成嘉立创<strong>基础库</strong>料号（扩展库种类从 25 种降到 8 种以内）。
+      这是一次独立的 BOM 重做，<strong>需要你确认后我再动</strong>。第 7 步有完整拆解。</p>
+  </div>
+</div>
+
+<!-- ============ 0. 三样东西 ============ -->
+<section>
+  <h2><span class="num">准备</span>你要交给嘉立创的，只有三样东西</h2>
+  <p class="lead">别的一律不用传。全部在 <code>F:\farmer\hardware\pcb\</code> 目录下。</p>
+
+  <table class="tbl">
+    <thead>
+      <tr><th>文件</th><th>干什么用</th><th>传到哪里</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="mono">Arctic603-S_Gerber.zip</td>
+        <td>PCB 光板的生产文件（线路、绿油、白字、钻孔）</td>
+        <td>第 1 步 · PCB 下单页</td>
+      </tr>
+      <tr>
+        <td class="mono">JLC_BOM_Arctic603-S_V1.0.csv</td>
+        <td>告诉工厂「贴哪些料、各几颗」</td>
+        <td>第 3 步 · SMT 页</td>
+      </tr>
+      <tr>
+        <td class="mono">JLC_CPL_Arctic603-S_V1.0.csv</td>
+        <td>告诉机器「每颗料贴在哪个坐标、转多少度」</td>
+        <td>第 3 步 · SMT 页</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note ok">
+    <span class="ico">✓</span>
+    <div>
+      <strong>已经帮你核对过的</strong>
+      <p style="margin-top:4px">BOM 40 行 / 55 个位号，坐标 55 行，两边数量完全对得上。电容已补单位 <code>1nF</code>、<code>4.7uF</code>。</p>
+      <p style="margin-top:6px"><strong>本版（V1.0 + TVS）改了三处，全部是为了「不上车就废板」：</strong></p>
+      <p style="margin-top:4px">① <strong>删掉 R1 / R2</strong>（两颗 120 Ω 终端电阻）——总线上已经有两个 120 Ω 了，再加两个会并联成 <strong>40 Ω</strong>，差分幅度从 2.0 V 掉到 1.33 V，可能直接搞挂整车 CAN。</p>
+      <p style="margin-top:4px">② <strong>新增 D4 / D5 = NUP2105L</strong>（双向 TVS，SOT-23）——原来 CAN 线上一颗保护器件都没有，插拔诊断口时的 ESD / 负载突降直接打收发器。</p>
+      <p style="margin-top:4px">③ <strong>U5（L9637D）标 DNP 不上料</strong>——立创 C52219 已停售，焊盘保留，想恢复 K 线功能时自购手焊即可。</p>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <span class="ico">!</span>
+    <div>
+      <strong>J5、J6 不在 BOM 里，是故意的</strong>
+      <p style="margin-top:4px">它们是 3 个焊盘的纯测试点，没有实物器件。手动加进去只会让工厂来问你，白白拖慢审核。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. PCB 下单 ============ -->
+<section>
+  <h2><span class="num">第 1 步</span>下 PCB 光板订单，并勾选「需要 SMT」</h2>
+  <p class="lead">入口：<a href="https://www.jlc.com/" target="_blank" rel="noopener">jlc.com</a> → 右上角「PCB 打样」→「在线下单」</p>
+
+  <div class="step">
+    <div class="n">1</div>
+    <div class="body">
+      <h4>按这张表逐项对（你截图里那几屏，从上往下）</h4>
+      <table class="tbl">
+        <tbody>
+          <tr class="grp"><td colspan="3">板子与材料</td></tr>
+          <tr><td class="muted" style="width:150px">拼板款数</td><td><span class="pick">1</span></td><td class="muted">只有一种板子</td></tr>
+          <tr><td class="muted">出货方式</td><td><span class="pick">单片</span></td><td class="muted">别选拼板</td></tr>
+          <tr><td class="muted">成品板厚</td><td><span class="pick">1.6</span></td><td class="muted">—</td></tr>
+          <tr><td class="muted">板材选项</td><td><span class="pick">不指定（真 A 级）</span></td><td class="muted">TG135 / 8 张玻璃布，不加价。别选 KB、南亚那些加价的</td></tr>
+          <tr><td class="muted">外层铜厚</td><td><span class="pick">1 盎司</span></td><td class="muted">—</td></tr>
+
+          <tr class="grp"><td colspan="3">阻焊与字符</td></tr>
+          <tr><td class="muted">阻焊颜色</td><td><span class="pick">绿色</span> 或 <span class="pick">嘉立创紫</span></td><td class="muted">紫油同样<b>不收杂色费</b>。但紫色偏深，看焊点不如绿油清楚；字符务必保持白色，别选「暮光紫」</td></tr>
+          <tr><td class="muted">字符颜色</td><td><span class="pick">白色</span></td><td class="muted">—</td></tr>
+          <tr><td class="muted">阻焊覆盖</td><td><span class="pick">过孔盖油</span></td><td class="muted">我们传的是 gerber，此项实际无效，一律按文件属性生产。选默认即可</td></tr>
+
+          <tr class="grp"><td colspan="3">个性化服务（全是免费默认项，别乱点）</td></tr>
+          <tr><td class="muted">品质赔付服务</td><td><span class="pick">按标准合同常规处理</span></td><td class="muted">免费档。别选「元器件移植全额赔付」，那个收费 ¥10 且我们不需要</td></tr>
+          <tr><td class="muted">四线低阻过孔</td><td>无要求</td><td class="muted">—</td></tr>
+          <tr><td class="muted">不接受打叉板</td><td>接受打叉板</td><td class="muted">默认即可</td></tr>
+          <tr><td class="muted">QC 少数处理方式</td><td>QC 缺数仅退款（不补料）</td><td class="muted">5 片量太少，补料不划算</td></tr>
+          <tr><td class="muted">金属包边</td><td>不需要</td><td class="muted">—</td></tr>
+          <tr><td class="muted">沉头孔</td><td>不需要</td><td class="muted">—</td></tr>
+          <tr><td class="muted">盲槽</td><td>不需要</td><td class="muted">—</td></tr>
+          <tr><td class="muted">过孔沉铜方式</td><td>不指定</td><td class="muted">—</td></tr>
+          <tr><td class="muted">半孔</td><td><span class="pick">不需要</span></td><td class="muted">别勾 1~4 边半孔。U9 模块的半孔是器件自带的，不是板子工艺</td></tr>
+          <tr><td class="muted">方形槽孔金属化</td><td>不需要</td><td class="muted">—</td></tr>
+
+          <tr class="grp"><td colspan="3">装配与外观</td></tr>
+          <tr><td class="muted">锣边外形公差</td><td><span class="pick">普锣 ±0.2 mm</span></td><td class="muted">我们板子是圆角，靠锣边做出来，不用勾「磨边」</td></tr>
+          <tr><td class="muted">字符工艺</td><td><span class="pick">字符打印或网版印刷（免费）</span></td><td class="muted">别选彩色丝印，加价且没必要</td></tr>
+          <tr><td class="muted">隔白纸</td><td>不隔纸</td><td class="muted">—</td></tr>
+          <tr><td class="muted">板面外观要求</td><td>按 IPC 二级标准</td><td class="muted">「极致外观」加价</td></tr>
+          <tr><td class="muted">湿度卡</td><td>不需要</td><td class="muted">U9 是潮敏料，但湿度卡是 PCB 包装用的，加了也用不上</td></tr>
+          <tr><td class="muted">包装要求</td><td>嘉立创标识盒子</td><td class="muted">—</td></tr>
+          <tr><td class="muted">是否需要磨边</td><td><span class="pick">不需要</span></td><td class="muted">圆角不需要磨边</td></tr>
+
+          <tr class="grp"><td colspan="3">其他</td></tr>
+          <tr><td class="muted">指定生产基地</td><td>无要求</td><td class="muted">—</td></tr>
+          <tr><td class="muted">出货报告</td><td>不需要</td><td class="muted">—</td></tr>
+          <tr><td class="muted">生产条码</td><td>需要标签</td><td class="muted">—</td></tr>
+          <tr><td class="muted">板上加标志</td><td><span class="avoid">建议改成「不加任何标志」</span></td><td class="muted">默认会印 6×6 mm 二维码。我们板子 95×45 元件很密，板边没位置，容易压到丝印。见下方说明</td></tr>
+          <tr><td class="muted">交期</td><td><span class="pick">24 小时免费加急（SMT 专享）</span></td><td class="muted">勾了需要 SMT 才有这个免费档，别放弃</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div>
+          <strong>「板上加标志」这一项建议处理一下</strong>
+          <p style="margin-top:4px">默认选的是「加说明书图文二维码（免费）」，会在板子上印一个 6×6 mm 二维码。我们 Top 面元件排得很满，板边只剩 2~3 mm，二维码塞不下的话工程师会打电话来问，白白拖时间。</p>
+          <p style="margin-top:6px">两个选择：① 直接选「不加任何标志」（收 ¥10）；② 保持免费项，但在下面「PCB 订单备注」里写一句 <code>板上请勿加二维码，丝印区域已排满</code>。推荐 ②，省钱，工程师一般照办。</p>
+        </div>
+      </div>
+
+      <div class="note info">
+        <span class="ico">i</span>
+        <div>
+          <strong>「线路测试」这项我看到你截图里被挡住了，确认一下</strong>
+          <p style="margin-top:4px">选项是「不测试 / 全部测试」。<strong>选「全部测试」</strong>——飞针测试免费，能保证没有开短路。这块板有 0.3 mm 过孔和 0.5 mm  pitch 的 LQFP-64，值得测一次。</p>
+        </div>
+      </div>
+      <div class="note warn">
+        <span class="ico">!</span>
+        <div><strong>千万别选 OSP。</strong>经济型 SMT 产线明确不支持 OSP 工艺的板子，选了后面会被退回重下，白等一天。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">2</div>
+    <div class="body">
+      <h4>上传 Gerber</h4>
+      <p>点「上传 Gerber 文件」，选 <code>Arctic603-S_Gerber.zip</code>。直接传压缩包，<strong>不要解压</strong>，里面 12 个文件（9 个 Gerber + 2 个钻孔 + 1 个 job）。</p>
+      <p>网站会自动解析出板框尺寸，看到显示 <strong>95.0 × 45.0 mm</strong> 就说明传对了。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">3</div>
+    <div class="body">
+      <h4>勾选「需要 SMT 贴片」</h4>
+      <p>下单页有个 <span class="kbd">需要 SMT</span> 的勾选项，<strong>一定勾上</strong>。不勾就得重新建一个 SMT 订单，很麻烦。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">4</div>
+    <div class="body">
+      <h4>领券，板费可以降到 0</h4>
+      <p>注册后进「领券中心」，每月能领 <strong>2 张 PCB 免费打样券</strong>（限 10×10cm 内 5 片、常规工艺）。我们板子 9.5×4.5cm，正好在范围内。</p>
+      <p class="muted" style="color:var(--ink3);font-size:13px">不领券就是 ¥45 / 5 片。领了就是 ¥0，只是要等券到账再下单。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">5</div>
+    <div class="body">
+      <h4>提交，等工程审核</h4>
+      <p>付款后 <strong>10–60 分钟</strong>出审核结果。审核页会跳出来问你要不要等——点 <strong>「不等审核结果，继续下 SMT」</strong>，直接进下一步。</p>
+      <div class="note info">
+        <span class="ico">i</span>
+        <div>审核有问题（比如孔到线太近）会发站内信或短信。这种小问题一般工程师会直接改，不用你管；真要你确认，回个电话就行。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 进 SMT ============ -->
+<section>
+  <h2><span class="num">第 2 步</span>进 SMT 页面，挂到刚才那个 PCB 订单上</h2>
+  <p class="lead">两种入口都行，挑顺手的。</p>
+
+  <ul>
+    <li><strong>入口 A：</strong>左侧菜单「订单管理」→「SMT 订单」→「在线下单」→ 选择刚才的 PCB 订单号</li>
+    <li><strong>入口 B：</strong>PCB 订单详情页里点「继续下单 SMT」</li>
+  </ul>
+
+  <div class="note info">
+    <span class="ico">i</span>
+    <div>SMT 订单必须绑在一个 PCB 订单上，不然工厂不知道板子长什么样、焊盘在哪。所以顺序不能颠倒：<strong>先 PCB，后 SMT</strong>。</div>
+  </div>
+</section>
+
+<!-- ============ 3. 上传 BOM + 坐标 ============ -->
+<section>
+  <h2><span class="num">第 3 步</span>上传 BOM 和坐标文件</h2>
+  <p class="lead">这一步是整套流程里最容易出错的地方，慢慢来。</p>
+
+  <div class="step">
+    <div class="n">1</div>
+    <div class="body">
+      <h4>上传 BOM</h4>
+      <p>选 <code>JLC_BOM_Arctic603-S_V1.0.csv</code>。</p>
+      <p>上传后页面会解析出表格，<strong>核对三个数</strong>：</p>
+      <ul>
+        <li>行数 = <strong>40</strong>（同一规格的合并成一行了）</li>
+        <li>位号总数 = <strong>55</strong></li>
+        <li>第一行应该是 <code>100nF / C1,C2,C8,C10,C14,C20 / 0805 / 6</code></li>
+      </ul>
+      <p class="muted" style="color:var(--ink3);font-size:13px">数不对 = 传错文件了，或者网站把中文表头当成了数据行。重新传一次。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="n">2</div>
+    <div class="body">
+      <h4>上传坐标</h4>
+      <p>选 <code>JLC_CPL_Arctic603-S_V1.0.csv</code>。</p>
+      <p>解析后应该是 <strong>55 行</strong>，Layer 全是 <code>Top</code>。随便抽一颗核对：<code>U1</code> 应该在 <code>X=56.0000, Y=23.5000, 0°</code>。</p>
+      <p style="margin-top:6px"><strong>还要核对一件事：</strong>坐标文件里<strong>不应该</strong>出现 <code>U5</code>（L9637D）。如果出现，说明你传的是旧版 CPL，重新下载本包里的。</p>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <span class="ico">!</span>
+    <div>
+      <strong>不要用 KiCad 自己导出的 .pos 文件</strong>
+      <p style="margin-top:4px">KiCad 的坐标原点在左上角、Y 轴向下；嘉立创要求原点在<strong>板子左下角、Y 轴向上</strong>。我给你这份已经做过 <code>Y = 45 − y</code> 的翻转。用错的话所有器件会整体上下镜像，贴出来全是歪的。</p>
+    </div>
+  </div>
+
+  <div class="note info">
+    <span class="ico">i</span>
+    <div>
+      <strong>表头必须是英文</strong>
+      <p style="margin-top:4px">我这份用的是 <code>Comment / Designator / Footprint / Quantity</code> 和 <code>Designator / Mid X / Mid Y / Layer / Rotation</code>，都是嘉立创认的字段名。别自己改名，也别加 <code>(mm)</code> 这种单位后缀——加了会被当成未知列。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. 基本信息 ============ -->
+<section>
+  <h2><span class="num">第 4 步</span>选产线：经济型 + 只贴顶层</h2>
+  <p class="lead">这一步选错，后面全白搭。</p>
+
+  <table class="tbl">
+    <thead><tr><th>选项</th><th>你该选</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="3">基本信息</td></tr>
+      <tr>
+        <td>贴片数量</td>
+        <td><span class="pick">其他数量 → 2</span></td>
+        <td>起贴量就是 2 片。先做 2 片验证，剩下 3 片板子留着，出问题还有退路</td>
+      </tr>
+      <tr>
+        <td>剩余 3 片怎么处理</td>
+        <td><span class="pick">光板随单发货</span></td>
+        <td><strong>一定要选这个</strong>。裸板跟你贴好的 2 片一起寄回来，正好留着练手焊。选「存在嘉立创后续使用」板子就寄不回来了</td>
+      </tr>
+      <tr>
+        <td>焊接层</td>
+        <td><span class="pick">只贴顶层</span></td>
+        <td>经济型产线<strong>只能贴一面</strong>。55 颗贴片全在 Top 面，Bottom 面那 10 颗自己手焊</td>
+      </tr>
+      <tr>
+        <td>应用行业</td>
+        <td><span class="pick">工业控制</span></td>
+        <td>农机属于工业场景，不是消费电子。一般只是备案，不影响价格；如果选了之后报价变了就改回「消费电子」</td>
+      </tr>
+      <tr>
+        <td>产品类型</td>
+        <td><span class="pick">经济型（更便宜）</span></td>
+        <td>标准型要求板子最短边 ≥ 70 mm，我们只有 45 mm，系统会直接拒单</td>
+      </tr>
+      <tr>
+        <td>确认 DFM</td>
+        <td><span class="pick">需要（¥3）</span></td>
+        <td><strong>建议留</strong>。让工程师过一遍贴装可行性，3 块钱很值。板上有 0.3 mm 过孔和 0.5 mm pitch 的 LQFP-64</td>
+      </tr>
+      <tr>
+        <td>确认钢网</td>
+        <td><span class="avoid">不需要</span></td>
+        <td>可以省 ¥20。钢网完全按 gerber 的 F.Paste 生成，U7 的 66% 开窗和 U9 的网格开窗都已在封装里做好，不需要人工再看一遍</td>
+      </tr>
+
+      <tr class="grp"><td colspan="3">个性化服务（全部保持「无要求 / 不需要」）</td></tr>
+      <tr><td>器件焊料 / 钢网服务 / 氮气焊接</td><td>无要求 / 无要求 / 不需要</td><td class="muted">全默认</td></tr>
+      <tr><td>贴插焊点</td><td>不知道</td><td class="muted">让工程师按规则判</td></tr>
+      <tr><td>X-Ray / 烘烤器件 / 首件拍照</td><td>按嘉立创规则 / 无要求 / 无要求</td><td class="muted">我们没 BGA，X-Ray 用不上</td></tr>
+      <tr><td>三防喷涂 / 板面清洁 / 程序烧录</td><td>无要求</td><td class="muted">三防漆自己事后喷更划算；程序自己烧</td></tr>
+      <tr><td>发货确认 / 包装服务 / QC 缺数处理</td><td>无要求</td><td class="muted">—</td></tr>
+      <tr><td>器件组装 / 磨标 / 分板 / 灌胶</td><td>无要求</td><td class="muted">磨标是磨掉原厂丝印，千万别选</td></tr>
+      <tr><td>测试项目（可多选）</td><td><span class="pick">全部不勾</span></td><td class="muted">测试首件 / 贴片飞针 / FCT / 高低温，全都要加钱，自己万用表量</td></tr>
+
+      <tr class="grp"><td colspan="3">返单服务（全选「不需要」）</td></tr>
+      <tr><td>钢网 / 治具 / 可制造性检测</td><td>不需要 ×3</td><td class="muted">一次性的，返单服务用不上</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <span class="ico">!</span>
+    <div>
+      <strong>45 mm 这条硬杠是绕不过去的</strong>
+      <p style="margin-top:4px">标准型贴片的传送轨最小夹持宽度是 70 mm。我们板子 45 mm，只有两条路：经济型单面（推荐，¥50 工程费），或者拼板到 70 mm 以上走标准型（拼板费 ¥100 + 双面贴 +¥400，直接超预算）。所以就是经济型。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 匹配选型 ============ -->
+<section>
+  <h2><span class="num">第 5 步</span>自助匹配选型 —— 这是唯一需要你动脑的一步</h2>
+  <p class="lead">系统会按 BOM 里的 Comment（值）+ Footprint（封装）去商城里找候选料，一条一条列出来让你确认。</p>
+
+  <div class="note info">
+    <span class="ico">i</span>
+    <div>
+      <strong>为什么选「自助匹配」而不是「嘉立创帮我选型」</strong>
+      <p style="margin-top:4px">后者写着「适合新手」，工作日 2 小时出结果，听起来省事。但它按 Comment + Footprint 自动匹配时，遇到多个候选会挑便宜的——我们的 L2 只写「10uH / 6.0×6.0mm」，商城里 1.5A 和 3A 的都有，选错 5V 就带不动。</p>
+      <p style="margin-top:6px">自助匹配 40 行，每行点两下，30 分钟能完事，比等 2 小时还快，而且关键器件你自己把关。</p>
+    </div>
+  </div>
+
+  <h3>操作方式</h3>
+  <ol>
+    <li>页面会列出 40 行，每行右边有个「匹配」按钮 → 点它，弹出候选列表</li>
+    <li>候选按价格/库存排序，<strong>优先选有库存、价格低的</strong></li>
+    <li>选完点「确定」，这一行变成绿色</li>
+    <li>40 行全部变绿后，点页面底部的「全选」→「下一步」</li>
+  </ol>
+
+  <h3>这几颗必须亲手核对，别闭眼点</h3>
+  <table class="tbl">
+    <thead><tr><th>位号</th><th>必须选成</th><th>选错的后果</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>L2</strong></td>
+        <td>10 µH 功率电感，<strong>6.0 × 6.0 mm</strong> 封装，饱和电流 ≥ 3 A</td>
+        <td><span class="pill o">严重</span> 系统可能推 0603 的 10 µH（只有 1 A），体积差 10 倍，焊上去带不动负载，5V 直接崩</td>
+      </tr>
+      <tr>
+        <td><strong>U7</strong></td>
+        <td>TPS54360DDAR，SOIC-8 <strong>带散热焊盘（PowerPAD）</strong></td>
+        <td><span class="pill o">严重</span> 选成普通 SOIC-8 中间没有散热焊盘，芯片会过热关断</td>
+      </tr>
+      <tr>
+        <td><strong>U1</strong></td>
+        <td>STM32F105RCT6，LQFP-64</td>
+        <td><span class="pill o">严重</span> 型号差一个字母就是别的芯片，程序烧不进去</td>
+      </tr>
+      <tr>
+        <td><strong>U9</strong></td>
+        <td>ESP32-C3-WROOM-02-N4（<strong>板载天线版</strong>，18 × 20 mm）</td>
+        <td><span class="pill r">严重</span> 别选成 <strong>02U</strong>（外接天线版，只有 14.3 mm 宽），焊盘对不上；且是<strong>潮敏器件 MSL3</strong>，经济型可能拦</td>
+      </tr>
+      <tr>
+        <td><strong>J4</strong></td>
+        <td>TYPE-C-31-M-12（HRO / 韩国 HRO 件）</td>
+        <td><span class="pill o">注意</span> Type-C 座子封装差异大，选错焊盘对不上</td>
+      </tr>
+      <tr>
+        <td><strong>LED1-4</strong></td>
+        <td>LED1 绿 <code>KT-0805G</code> / LED2 红 <code>NCD0805R1</code> / LED3 黄 <code>KT-0805Y</code> / LED4 蓝 <code>XL-2012UBC</code></td>
+        <td><span class="pill g">已拆好</span> 4 行已按功能分色写进 BOM，直接确认即可</td>
+      </tr>
+      <tr>
+        <td><strong>D4 / D5</strong></td>
+        <td>NUP2105L，SOT-23，<strong>双向</strong> TVS（24 V 通信口用）</td>
+        <td><span class="pill o">注意</span> 别被选成单向 TVS（<code>SM712</code> 那种）或单通道阵列。CAN 是差分信号，正负两根线都要能双向泄放</td>
+      </tr>
+      <tr>
+        <td><strong>电阻 R*</strong></td>
+        <td>0805，精度 <strong>1%</strong></td>
+        <td><span class="pill o">注意</span> 别选 5% 的，分压比会偏</td>
+      </tr>
+      <tr>
+        <td><strong>电容 C*</strong></td>
+        <td>按封装选 0805 / 1206 / 1210，耐压 ≥ 16 V（C6 要 100 V）</td>
+        <td><span class="pill o">注意</span> C6 是 2.2 µF / <strong>100 V</strong>，耐压选低了上 24V 会炸</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <span class="ico">!</span>
+    <div>
+      <strong>U9 可能被拦下来，这是唯一一个我没法提前替你解决的问题</strong>
+      <p style="margin-top:4px">经济型产线官方说明是「不支持潮敏器件」。ESP32-C3-WROOM-02U 是 MSL3 湿敏等级。遇到这种情况，系统会把它标红、要求你移除或者改单。</p>
+      <p style="margin-top:8px"><strong>两个办法：</strong></p>
+      <p style="margin-top:4px">① 直接打嘉立创客服电话 / 在线客服，说「经济型能不能贴 MSL3 的模块」，让他们特批（这种情况很常见，通常会给过）；<br>
+      ② 不行的话，把 U9 从 BOM 里删掉，改成自己手焊。WROOM 模块是邮票孔半孔，12 个焊盘，用电烙铁加锡丝拖焊能做，但比 0805 难一档。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 方向处理 ============ -->
+<section>
+  <h2><span class="num">第 6 步</span>方向处理：选「工程师协助确认」</h2>
+  <p class="lead">这步加 ¥10，但能省掉一次返工。</p>
+
+  <p>系统会问你怎么处理器件方向，三个选项里选 <strong>「需要工程师协助确认」</strong>。</p>
+
+  <div class="note info">
+    <span class="ico">i</span>
+    <div>
+      <strong>为什么要多花这 10 块</strong>
+      <p style="margin-top:4px">坐标文件里的旋转角是从 KiCad 直接读的原始角度。绝大多数器件是对的，但部分 IC（尤其 SOIC-8、SOT-223 这类有方向标记的）在嘉立创的料库里封装定义可能转了 90°。让工程师过一遍，比贴错了重做一次便宜得多。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 结算 ============ -->
+<section>
+  <h2><span class="num">第 7 步</span>核对费用，付款</h2>
+  <p class="lead">付款前把这张表对一遍。</p>
+
+  <table class="tbl">
+    <thead><tr><th>项目</th><th class="num">金额</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>PCB 板费（5 片）</td><td class="num">¥0 ~ 45</td><td class="muted">领免费打样券 = ¥0；不领 = ¥45</td></tr>
+      <tr><td>SMT 工程费</td><td class="num">¥50</td><td class="muted">经济型固定，含激光钢网</td></tr>
+      <tr><td>焊点费</td><td class="num">¥2.3</td><td class="muted">231 个顶面焊点 × ¥0.01</td></tr>
+      <tr><td><strong>扩展库上料费</strong></td><td class="num"><strong>¥500</strong></td><td class="muted"><strong>25 种扩展库料 × ¥20/种。这是总价最高的一项，也是超预算的元凶</strong></td></tr>
+      <tr><td>器件费</td><td class="num">约 ¥200</td><td class="muted">55 颗，U1 / U9 / U7 / U4 是主要成本</td></tr>
+      <tr><td>方向协助</td><td class="num">¥10</td><td class="muted">第 6 步选的</td></tr>
+      <tr><td>快递</td><td class="num">¥0 ~ 15</td><td class="muted">广东省内免费</td></tr>
+      <tr style="background:#f7faf8">
+        <td><strong>合计</strong></td>
+        <td class="num"><strong>约 ¥762</strong></td>
+        <td class="muted">用券 + 省内快递 ≈ <strong>¥762</strong>；不用券 ≈ ¥807</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <span class="ico">!</span>
+    <div>
+      <strong>别被「器件费 ¥200」骗了 —— 总价是 ¥762，不是 ¥200</strong>
+      <p style="margin-top:4px">很多人都只看器件费，因为那是最容易在商城里查到价的部分。真正的大头是<strong>扩展库上料费 ¥500</strong>：这份 BOM 里有 25 种料不在嘉立创「基础库」里，经济型产线对每种扩展库料收 <strong>¥20 上料费</strong>（换料盘、对料、人工），25 种就是 500 块。</p>
+      <p style="margin-top:6px">这笔钱<strong>不随数量变化</strong>——贴 2 片也是 500，贴 10 片还是 500。所以「只贴 2 片省成本」这个思路在这里基本不成立。</p>
+      <p style="margin-top:6px"><strong>想压到 400 以内，只有一条路：</strong>把阻容、二极管、LED 这些通用品全部换成嘉立创基础库料号（0805 的 100nF / 10k / 1k 之类基础库都有现货），扩展库种类能从 25 种降到 8 种以内，省 ¥340 左右。<strong>但这要重做 BOM 并重新核对每个替代料的封装与耐压</strong>，是个独立任务，需要你确认后我再动。</p>
+    </div>
+  </div>
+
+  <div class="note ok">
+    <span class="ico">✓</span>
+    <div>
+      <strong>比上次那 2000 块差在哪</strong>
+      <p style="margin-top:4px">上次是「5 套板 × 全量物料」——每套都买了 16 个诊断电阻、按键、晶振、ESD 阵列，还要双面贴。这次砍到 55 颗贴片 + 2 片起贴 + 单面 + U5 不上料，从 2000 降到 762，<strong>降幅 62%</strong>。但离 200 的预算还有距离，卡点就是上面那 500 块上料费。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 自购件 ============ -->
+<section>
+  <h2><span class="num">另办</span>这 4 样嘉立创不卖，自己单独买</h2>
+  <p class="lead">别等板子到了才发现缺件。板子到货大概 3–5 天，这些可以同步下单。</p>
+
+  <table class="tbl">
+    <thead><tr><th>位号</th><th>买什么</th><th>关键参数</th><th>估价</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>J1</strong></td>
+        <td>OBD-II 16P 公头，<strong>直角卧贴</strong></td>
+        <td>必须是 <strong>24V Type B</strong> 版本（农机用）。普通 12V Type A 的引脚定义不一样，接了烧板子</td>
+        <td class="num">¥8 ~ 15</td>
+      </tr>
+      <tr>
+        <td><strong>Y1</strong></td>
+        <td>8 MHz 无源晶振，HC-49S <strong>立式</strong></td>
+        <td>负载电容 20 pF。卧式装不下，必须是立式（脚朝下插）</td>
+        <td class="num">¥1 ~ 2</td>
+      </tr>
+      <tr>
+        <td><strong>J7</strong></td>
+        <td>2.54 mm 跳线帽 ×1</td>
+        <td>配 BOOT0 选择用，买 5 个一袋那种</td>
+        <td class="num">¥1</td>
+      </tr>
+      <tr>
+        <td>—</td>
+        <td>SWD 调试线（4 芯杜邦线）</td>
+        <td>接 STM32 的 SWDIO / SWCLK / 3V3 / GND，烧程序用</td>
+        <td class="num">¥3 ~ 5</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 到货后手焊 ============ -->
+<section>
+  <h2><span class="num">到货</span>板子回来后，你还要焊这些</h2>
+  <p class="lead">经济型只贴 Top 面，Bottom 面和所有通孔件都得自己上。总共 <strong>13 项 / 56 个焊点</strong>。</p>
+
+  <div class="two">
+    <div>
+      <h3>A. Bottom 面贴片（10 颗 / 34 焊点）</h3>
+      <ul class="chk">
+        <li><span class="box"></span><span class="t">C16、C17 — 100 nF / 0805<small>好焊，跟铜板差不多手感</small></span></li>
+        <li><span class="box"></span><span class="t">C18 — 10 µF / 1206<small>比 0805 还大一点，最容易</small></span></li>
+        <li><span class="box"></span><span class="t">J7 — BOOT0 跳线 2.54 mm<small>两焊盘，配跳线帽或排针</small></span></li>
+        <li><span class="box"></span><span class="t">R36 — 1 M / 0805</span></li>
+        <li><span class="box"></span><span class="t">R37 — 10 k / <strong>0603</strong><small>全板最小，需要镊子 + 放大镜</small></span></li>
+        <li><span class="box"></span><span class="t">R38、R39、R40 — 10 k / 20 k / 0805</span></li>
+        <li><span class="box"></span><span class="t">U10 — ADuM4160 / SOIC-16W<small>1.27 mm 间距，需要拖焊，全板最难</small></span></li>
+      </ul>
+    </div>
+    <div>
+      <h3>B. 通孔件（3 颗 / 22 焊点）</h3>
+      <ul class="chk">
+        <li><span class="box"></span><span class="t">J1 — OBD 16P 座，16 个脚<small>2.0 mm 大孔，插进去焊就行，最简单</small></span></li>
+        <li><span class="box"></span><span class="t">Y1 — 晶振 2 个脚<small>立式插装</small></span></li>
+        <li><span class="box"></span><span class="t">J4 — Type-C 座 <strong>4 个屏蔽脚</strong><small>16 个引脚机器已焊好，只剩屏蔽脚要补。孔大，好焊。旁边 2 个 0.65 定位孔不用管</small></span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note ok">
+    <span class="ico">✓</span>
+    <div>
+      <strong>U9 不用手焊 —— 之前我说错了</strong>
+      <p style="margin-top:4px">我查了焊盘属性：ESP32 模块的 18 个引脚在板子上是 <strong>SMD 焊盘（1.5×0.9 mm）</strong>，贴片机连回流焊一次做完；中间那 12 个 0.3 mm 通孔是<strong>散热过孔</strong>，已经盖油封住，不是引脚。所以这颗完全不用你动手。</p>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <span class="ico">!</span>
+    <div>
+      <strong>J4 是「贴了但没焊完」的状态</strong>
+      <p style="margin-top:4px">SMT 机器把座子放上去、把 16 个信号引脚焊好了，但 4 个屏蔽脚是通孔，它不做。到货时座子是「半焊」的，别以为不用管。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 坑 ============ -->
+<section>
+  <h2><span class="num">避坑</span>六个会让你白花钱的地方</h2>
+
+  <table class="tbl">
+    <thead><tr><th style="width:26px">#</th><th>坑</th><th>怎么躲</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="muted">1</td>
+        <td><strong>板子 45 mm 走不了标准型</strong></td>
+        <td>标准型最短边要求 70 mm。直接选经济型，别试</td>
+      </tr>
+      <tr>
+        <td class="muted">2</td>
+        <td><strong>经济型只能贴一面</strong></td>
+        <td>焊接层选「顶层」。Bottom 面 10 颗 + U10 全手焊，已经在预算里了</td>
+      </tr>
+      <tr>
+        <td class="muted">3</td>
+        <td><strong>经济型不支持 OSP 板和潮敏料</strong></td>
+        <td>PCB 表面处理选有铅喷锡；U9 被拦就找客服特批，不行就手焊</td>
+      </tr>
+      <tr>
+        <td class="muted">4</td>
+        <td><strong>用了 KiCad 原始 .pos 文件</strong></td>
+        <td>必须用 <code>JLC_CPL</code> 这份，Y 已经翻转过。用错整体镜像</td>
+      </tr>
+      <tr>
+        <td class="muted">5</td>
+        <td><strong>把 J5 / J6 加进 BOM</strong></td>
+        <td>它们是测试焊盘，没有实物。加了会被退回</td>
+      </tr>
+      <tr>
+        <td class="muted">6</td>
+        <td><strong>用了旧的 Gerber</strong></td>
+        <td>丝印版本号改过（现在是 <code>Arctic603-S V1.0</code>），必须用 <strong>14:30 之后重新导出</strong>的那版 zip。旧的打出来还是 V1.2</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note info">
+    <span class="ico">i</span>
+    <div>
+      <strong>下单前建议先跑一次 DFM</strong>
+      <p style="margin-top:4px">嘉立创官网有免费的「DFM 可制造性分析」，上传 Gerber 就能查线宽、间距、孔径、阻焊桥。5 分钟出结果，能提前发现工厂审核会挑的问题。地址在 PCB 下单页的「DFM 分析」入口。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 文件清单 ============ -->
+<section>
+  <h2><span class="num">附录</span>文件对照表</h2>
+  <p class="lead">全部在 <code>F:\farmer\hardware\pcb\</code>，下单用的就前三个。</p>
+
+  <table class="tbl">
+    <thead><tr><th>文件</th><th class="num">大小</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">Arctic603-S_Gerber.zip</td><td class="num">204 KB</td><td><strong>上传 · PCB</strong></td></tr>
+      <tr><td class="mono">fab\JLC_BOM_Arctic603-S_V1.0.csv</td><td class="num">—</td><td><strong>上传 · SMT</strong></td></tr>
+      <tr><td class="mono">fab\JLC_CPL_Arctic603-S_V1.0.csv</td><td class="num">—</td><td><strong>上传 · SMT</strong></td></tr>
+      <tr><td class="mono">Arctic603_slim_投板包.zip</td><td class="num">208 KB</td><td>上面全部 + 说明，备份/转存用</td></tr>
+      <tr><td class="mono">Arctic603_完整物料表.csv</td><td class="num">—</td><td>70 颗全量清单（含手焊件），采购对照</td></tr>
+      <tr><td class="mono">Arctic603_手工焊接清单.csv</td><td class="num">—</td><td>手焊件明细 + 难度评级</td></tr>
+      <tr><td class="mono">Arctic603_Slim_v4_top.png</td><td class="num">210 KB</td><td>顶面 3D 渲染图，对照检查用</td></tr>
+      <tr><td class="mono">Arctic603_Slim_v4_bottom.png</td><td class="num">148 KB</td><td>底面 3D 渲染图</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="foot">
+  Arctic603-S · 95.0 × 45.0 mm · 2 层 · 经济型 SMT 单面贴 Top<br>
+  BOM 40 行 / 55 位号 · 坐标 55 行 · 231 焊点 · 丝印 Arctic603-S V1.0
+</div>
+
+</div>
+</body>
+</html>

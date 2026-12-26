@@ -1,0 +1,16 @@
+﻿位号,名称,封装,层,焊盘数,通孔数,是否自购,难度,说明
+C16,100nF,C_0805_2012Metric,Bottom,2,0,立创购买,低,0805
+C17,100nF,C_0805_2012Metric,Bottom,2,0,立创购买,低,0805
+C18,10uF,C_1206_3216Metric,Bottom,2,0,立创购买,低,1206，比 0805 更好焊
+J1,OBD-II_16pin,OBD_Male_RA_16P,Top,16,16,自购,低,2.0mm 大孔，通孔好焊，注意 24V Type B 版本
+J7,BOOT0_SEL,JMP_2PAD_2.54mm,Bottom,2,0,自购配件,低,2.54mm 两焊盘，配跳线帽或排针
+R36,1M,R_0805_2012Metric,Bottom,2,0,立创购买,低,0805
+R37,10k,R_0603_1608Metric,Bottom,2,0,立创购买,中,0603，全板最小
+R38,10k,R_0805_2012Metric,Bottom,2,0,立创购买,低,0805
+R39,10k,R_0805_2012Metric,Bottom,2,0,立创购买,低,0805
+R40,20k,R_0805_2012Metric,Bottom,2,0,立创购买,低,0805
+U10,ADuM4160BRWZ,SOIC-16W_7.5x10.3mm_P1.27mm,Bottom,16,0,立创购买,高,SOIC-16W 宽体 1.27mm 间距，需拖焊，全板最难
+Y1,8MHz,Crystal_HC49-4H_Vertical,Top,2,2,自购,低,HC-49S 立式，两脚插装
+J4,USB Type-C 座 · 屏蔽脚,USB_C_Receptacle_HRO_TYPE-C-31-M-12,Top,4,4,立创已贴,低,【二次手焊】16 个引脚已 SMT 焊好；4 个屏蔽脚是通孔，需补焊（另 2 个 0.65 定位孔不用焊）
+
+合计,13 项,,,56,,,,焊点总数

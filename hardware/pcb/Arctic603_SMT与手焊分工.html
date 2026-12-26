@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arctic603-S 贴片与手焊分工方案</title>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e6e9ef;
+    --dim:#9aa3b2; --ok:#3ddc84; --warn:#ffb020; --red:#ff5c5c; --blue:#4da3ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 20px 64px;background:var(--bg);color:var(--text);
+       font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.7;font-size:15px}
+  .wrap{max-width:920px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:28px}
+  h2{font-size:17px;margin:34px 0 14px;padding-left:11px;border-left:3px solid var(--blue)}
+  h3{font-size:14.5px;margin:20px 0 8px;color:var(--text)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+  .kpi{text-align:center;padding:14px 8px}
+  .kpi .v{font-size:24px;font-weight:600;letter-spacing:-.5px}
+  .kpi .l{font-size:12px;color:var(--dim);margin-top:3px}
+  .ok{color:var(--ok)}.warn{color:var(--warn)}.red{color:var(--red)}.blue{color:var(--blue)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:500;font-size:12px}
+  tr:last-child td{border-bottom:none}
+  code{background:#22262f;padding:1.5px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px}
+  .tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+  .t-ok{background:rgba(61,220,132,.14);color:var(--ok)}
+  .t-warn{background:rgba(255,176,32,.14);color:var(--warn)}
+  .t-info{background:rgba(77,163,255,.14);color:var(--blue)}
+  .t-red{background:rgba(255,92,92,.14);color:var(--red)}
+  ul{padding-left:20px;margin:8px 0}li{margin:5px 0}
+  .note{background:rgba(255,176,32,.07);border:1px solid rgba(255,176,32,.25);
+        border-radius:8px;padding:13px 16px;margin:14px 0;font-size:13.5px}
+  .note b{color:var(--warn)}
+  .good{background:rgba(61,220,132,.07);border:1px solid rgba(61,220,132,.25);border-radius:8px;padding:13px 16px;margin:14px 0;font-size:13.5px}
+  .good b{color:var(--ok)}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0}
+  summary{cursor:pointer;font-size:13.5px;color:var(--blue);font-weight:500}
+  .refs{font-family:Consolas,monospace;font-size:12.5px;color:var(--dim);line-height:1.9;margin-top:8px;word-break:break-all}
+  .step{display:flex;gap:14px;margin-bottom:16px}
+  .num{flex:0 0 28px;height:28px;border-radius:50%;background:rgba(77,163,255,.15);color:var(--blue);
+       display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+  .stepb{flex:1}
+  .stepb .t{font-weight:600;font-size:14px;margin-bottom:3px}
+  .stepb .d{font-size:13px;color:var(--dim)}
+  .foot{color:var(--dim);font-size:12px;margin-top:32px;text-align:center}
+  .money{font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Arctic603-S 贴片与手焊分工方案</h1>
+<div class="sub">2026-12-26 · 70 个器件拆解 · 本版已加 CAN 总线 TVS，已删 120 Ω 终端电阻 · 面向嘉立创经济型 SMT</div>
+
+<h2>结论</h2>
+<div class="grid">
+  <div class="card kpi"><div class="v ok">55</div><div class="l">SMT 贴片</div></div>
+  <div class="card kpi"><div class="v warn">12</div><div class="l">手工焊接</div></div>
+  <div class="card kpi"><div class="v">2</div><div class="l">纯焊盘 J5/J6</div></div>
+  <div class="card kpi"><div class="v">1</div><div class="l">DNP 不上料</div></div>
+  <div class="card kpi"><div class="v">231</div><div class="l">顶面焊点</div></div>
+</div>
+
+<div class="good">
+<b>一句话：让嘉立创贴 Top 面 55 颗，你自己只需要手焊 12 颗。</b><br>
+12 颗里 10 颗是 0805 / 1206 / 0603 的阻容和 1 个跳线焊盘，真正有难度的只有 <b>U10</b> 一颗
+（SOIC-16W，1.27 mm 间距，拖焊可解）。J1 和 Y1 是通孔件，本来就必须手焊。
+</div>
+
+<h2>本版改了什么（和上一版比）</h2>
+<p style="color:var(--dim);font-size:13px;margin-top:-4px">
+这三处改动全部是硬件缺陷修复，不是「优化」。改完重新导出了 Gerber、BOM、坐标文件。
+</p>
+
+<div class="card">
+<table>
+  <tr><th style="width:60px">位号</th><th style="width:110px">动作</th><th>原因</th></tr>
+  <tr>
+    <td><b>R1 / R2</b><br><span style="color:var(--dim);font-size:12px">120 Ω ×2</span></td>
+    <td><span class="tag t-red">删除</span></td>
+    <td>总线上已经有两个 120 Ω 终端（在别的节点上）。再加两个会并联成 <b>40 Ω</b>，
+      差分幅度从 2.0 V 被拉到 1.33 V，可能直接把整车 CAN 搞挂。
+      这两颗的位置正好被 D4 / D5 的 SOT-23 焊盘完全盖住，所以是零飞线替换。</td>
+  </tr>
+  <tr>
+    <td><b>D4 / D5</b><br><span style="color:var(--dim);font-size:12px">NUP2105L</span></td>
+    <td><span class="tag t-ok">新增</span></td>
+    <td>原来 CAN 线上<b>一颗保护器件都没有</b>。插拔诊断口时的 ESD、负载突降会直接打收发器。
+      D4 保护 CAN1（J1939），D5 保护 CAN2（CANEX），双向 24 V，SOT-23。
+      立创料号 <code>C284104</code>，现货 7 万+。</td>
+  </tr>
+  <tr>
+    <td><b>U5</b><br><span style="color:var(--dim);font-size:12px">L9637D</span></td>
+    <td><span class="tag t-warn">DNP</span></td>
+    <td>立创 <code>C52219</code> 已停售、JLC 扩展库也缺货。<b>焊盘保留在板上</b>，不上料。
+      后续想恢复 K 线功能，自购 <code>E-L9637D</code>（C1543935，约 ¥7.4，现货 2800+）手焊上去即可，不用改板。</td>
+  </tr>
+</table>
+</div>
+
+<div class="note">
+<b>TVS 为什么放在收发器旁边，不放在 OBD 座旁边？</b><br>
+J1 和收发器之间（x 17.6 ~ 38 mm）<b>完全没有空地</b>，放不下 SOT-23。放在收发器侧仍有保护效果：
+30 mm 走线的寄生电感约 30 nH，对 8/20 µs 浪涌（di/dt ≈ 10⁶ A/s）只引入约 <b>0.03 V</b> 误差；
+对 ESD（30 A / 1 ns）也只 0.9 V，远小于 TVS 自身的钳位电压（44 ~ 48 V），可接受。
+</div>
+
+<h2>为什么只能贴一面</h2>
+
+<div class="card">
+<table>
+  <tr><th>产线</th><th>贴装面</th><th style="width:110px">最小板尺寸</th><th>工程费</th><th>我们这块板</th></tr>
+  <tr>
+    <td><b>经济型</b></td><td>只贴一面（顶/底可选）</td><td>10 × 10 mm</td><td>¥50 含钢网</td>
+    <td><span class="tag t-ok">尺寸满足</span></td>
+  </tr>
+  <tr>
+    <td><b>标准型</b></td><td>可双面</td><td><b>70 × 70 mm</b></td><td>¥150 + 钢网 ¥100</td>
+    <td><span class="tag t-red">45 mm 高，不满足</span></td>
+  </tr>
+</table>
+</div>
+
+<p style="color:var(--dim);font-size:13px">
+标准型的 70 mm 门槛来自贴片机夹板轨道的物理夹持宽度，不是随便定的。我们板子 95 × 45 mm，
+高度只有 45 mm，夹不住。要用标准型必须拼板到 70 × 70 以上并加工艺边和 MARK 点，费用直接上到 650 元以上。
+</p>
+
+<h3>三条路摆在一起看</h3>
+<div class="card">
+<table>
+  <tr><th>方案</th><th>贴哪面</th><th>贴片</th><th>手焊</th><th>加工费</th><th>判断</th></tr>
+  <tr>
+    <td><b>A</b></td><td>Top（经济型）</td><td>55</td><td>12</td><td class="money">¥50</td>
+    <td><span class="tag t-ok">推荐</span></td>
+  </tr>
+  <tr>
+    <td><b>B</b></td><td>Bottom（经济型）</td><td>10</td><td>57</td><td class="money">¥50</td>
+    <td><span class="tag t-red">57 颗手焊不现实</span></td>
+  </tr>
+  <tr>
+    <td><b>C</b></td><td>双面（标准型）</td><td>67</td><td>2</td><td class="money">¥650+</td>
+    <td><span class="tag t-red">需拼板，超预算</span></td>
+  </tr>
+</table>
+</div>
+
+<p style="color:var(--dim);font-size:13px">
+方案 B 的账很直观：B 面只有 10 颗，看起来「省事」，但代价是 F 面 55 颗全手工焊，
+含一颗 LQFP-64 的 STM32 和一颗 ESP32 模块 —— 对手工焊新手等于判死刑。
+</p>
+
+<h2>SMT 贴片清单 · 55 颗</h2>
+
+<div class="card">
+<table>
+  <tr><th>类别</th><th>数量</th><th>位号</th></tr>
+  <tr><td>电容 0805/1206/1210</td><td>17</td><td style="font-family:Consolas;font-size:12px">C1–C15, C19, C20</td></tr>
+  <tr><td>电阻 0805</td><td>18</td><td style="font-family:Consolas;font-size:12px">R3–R9, R24–R29, R31–R35</td></tr>
+  <tr><td>LED 0805</td><td>4</td><td style="font-family:Consolas;font-size:12px">LED1, LED2, LED3, LED4</td></tr>
+  <tr><td>二极管 SMB/SMA/SMC</td><td>3</td><td style="font-family:Consolas;font-size:12px">D1, D2, D3</td></tr>
+  <tr><td>TVS SOT-23</td><td>2</td><td style="font-family:Consolas;font-size:12px">D4, D5</td></tr>
+  <tr><td>保险丝 1206</td><td>1</td><td style="font-family:Consolas;font-size:12px">F1</td></tr>
+  <tr><td>电感</td><td>1</td><td style="font-family:Consolas;font-size:12px">L2</td></tr>
+  <tr><td>按键</td><td>1</td><td style="font-family:Consolas;font-size:12px">SW2</td></tr>
+  <tr><td>IC</td><td>7</td><td style="font-family:Consolas;font-size:12px">U1, U2, U3, U4, U7, U8, U9</td></tr>
+  <tr><td>USB-C 座</td><td>1</td><td style="font-family:Consolas;font-size:12px">J4（16 个信号脚，4 个屏蔽脚手焊）</td></tr>
+</table>
+</div>
+
+<details>
+<summary>展开看全部 55 个位号与封装</summary>
+<div class="refs">
+C1 100nF 0805 · C2 100nF 0805 · C3 22pF 0805 · C4 22pF 0805 · C5 4.7uF 0805 · C6 2.2uF/100V 1210<br>
+C7 22uF 0805 · C8 100nF 0805 · C9 100uF 1206 · C10 100nF 0805 · C11 6.8nF 0805 · C12 39pF 0805<br>
+C13 10uF 0805 · C14 100nF 0805 · C15 220uF 1206 · C19 1nF 0805 · C20 100nF 0805<br>
+R3 1k · R4 1k · R5 510R · R6 100k · R7 10k · R8 1k · R9 1k<br>
+R24 53.6k · R25 10.2k · R26 300k · R27 51.1k · R28 162k · R29 13k<br>
+R31 5.1k · R32 5.1k · R33 10k · R34 10k · R35 10k<br>
+LED1 PWR 绿 KT-0805G · LED2 CAN1 红 NCD0805R1 · LED3 CAN2 黄 KT-0805Y · LED4 BT 蓝 XL-2012UBC（均 0805）<br>
+D1 SMBJ33A · D2 SS36 · D3 B560C · D4/D5 NUP2105L（SOT-23 双向 TVS）· F1 1.5A/72V · L2 10uH/3A · SW2 B3U-1000P<br>
+U1 STM32F105RCT6（LQFP-64）· U2/U3 TJA1051T/3（SOIC-8）· U4 SN65HVD1782DR（SOIC-8，通用版）<br>
+U7 TPS54360DDAR（SO-PowerPAD-8）· U8 AMS1117-3.3（SOT-223）<br>
+U9 ESP32-C3-WROOM-02-N4（板载天线，18×20）· J4 USB-C 16P
+</div>
+</details>
+
+<div class="note">
+<b>注意：R1 和 R2 已经不在清单里了。</b><br>
+如果你手上的 BOM 还写着 <code>120R</code>，那是旧版。旧版 BOM 是 41 行 / 56 位号，本版是
+<b>40 行 / 55 位号</b>。U5 也已经从 BOM 里删掉（DNP），如果下单时系统提示
+「CPL 里有 U5 但 BOM 里没有」，说明你传的是旧版坐标文件。
+</div>
+
+<h2>手工焊接清单 · 12 颗 / 56 焊点</h2>
+
+<div class="card">
+<table>
+  <tr><th>位号</th><th>器件</th><th>封装</th><th>面</th><th>来源</th><th>难度</th></tr>
+  <tr><td><b>U10</b></td><td>ADuM4160BRWZ</td><td>SOIC-16W 1.27mm</td><td>B</td><td>立创</td><td><span class="tag t-red">高</span></td></tr>
+  <tr><td>R37</td><td>10k</td><td>0603</td><td>B</td><td>立创</td><td><span class="tag t-warn">中</span></td></tr>
+  <tr><td>C16</td><td>100nF</td><td>0805</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>C17</td><td>100nF</td><td>0805</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>C18</td><td>10uF</td><td>1206</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>R36</td><td>1M</td><td>0805</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>R38</td><td>10k</td><td>0805</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>R39</td><td>10k</td><td>0805</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>R40</td><td>20k</td><td>0805</td><td>B</td><td>立创</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td>J7</td><td>BOOT0 跳线</td><td>2.54mm 两焊盘</td><td>B</td><td>自购配件</td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td><b>J1</b></td><td>OBD-II 16P</td><td>2.0mm 通孔 ×16</td><td>F</td><td><b>自购</b></td><td><span class="tag t-ok">低</span></td></tr>
+  <tr><td><b>Y1</b></td><td>8MHz 晶振</td><td>HC-49S 立式</td><td>F</td><td><b>自购</b></td><td><span class="tag t-ok">低</span></td></tr>
+</table>
+</div>
+
+<div class="note">
+<b>J4 的 4 个屏蔽脚也算手焊，别漏。</b><br>
+Type-C 座子是「半焊」状态：16 个信号引脚是 SMD，贴片机已经焊好了；4 个屏蔽脚是通孔，机器不做。
+到货时座子是歪的、能晃动，属于正常，补焊 4 个屏蔽脚就固定住了。
+</div>
+
+<div class="note">
+<b>U10 是这块板上唯一真正的技术活。</b><br>
+SOIC-16W 宽体，1.27 mm 间距，16 个脚。比 QFP-0.5 mm 宽松一倍多，用<b>拖焊</b>最省事：
+先在两个对角脚上锡定位，然后整排加锡、用烙铁头沿引脚方向匀速拖过去，靠表面张力自动分开。
+新手第一次大概 20 分钟，失败一次重来的成本也很低（拆了重焊就行）。
+<br><br>
+<b>换个角度看：</b>如果 U10 也交给嘉立创贴，就必须走标准型双面贴，
+光是双面贴这一项就要加 400 元 —— 比你自己练一次手焊贵得多。
+</div>
+
+<h2>不贴的：J5 / J6 与 U5</h2>
+
+<div class="card">
+<p style="margin:0 0 10px"><b>J5（SWD）和 J6（DBG）</b> —— 各占 3 个焊盘的<b>自定义测试点</b>，
+没有标准料号，也没有器件本体。实际使用时直接用 pogo pin 或探针压上去，不需要焊接任何东西。
+位号保留在板上，焊盘照常存在，但<b>不进 BOM</b>（进了系统会提示「找不到器件」而卡住）。</p>
+<p style="margin:0"><b>U5（L9637D，K 线收发器）</b> —— 立创 <code>C52219</code> 已停售，标 <b>DNP 不上料</b>。
+焊盘完整保留，后续想恢复 K 线功能（比如某些 BOSCH KW1281 协议），
+自购 <code>E-L9637D</code>（<code>C1543935</code>，SO-8，约 ¥7.4，现货 2800+）手焊即可，不用改板。</p>
+</div>
+
+<h2>费用估算（按 1 套器件算）</h2>
+
+<div class="card">
+<table>
+  <tr><th>项目</th><th style="width:120px">金额</th><th>说明</th></tr>
+  <tr><td>PCB 板 ×5</td><td class="money ok">¥0 – 45</td><td>领免费打样券 = ¥0；不领 = ¥45</td></tr>
+  <tr><td>SMT 工程费</td><td class="money">¥50</td><td>经济型，已含激光钢网</td></tr>
+  <tr><td>SMT 焊点费</td><td class="money">¥2.3</td><td>231 个顶面焊点 × ¥0.01</td></tr>
+  <tr><td><b>扩展库上料费</b></td><td class="money red"><b>¥500</b></td><td><b>25 种扩展库料 × ¥20/种 —— 总价最高的一项</b></td></tr>
+  <tr><td>器件费</td><td class="money">约 ¥200</td><td>55 颗，U1 / U9 / U7 / U4 占大头</td></tr>
+  <tr><td>方向协助</td><td class="money">¥10</td><td>第 6 步选「需要工程师协助确认」</td></tr>
+  <tr><td>运费</td><td class="money">¥0 – 15</td><td>广东省内免费</td></tr>
+  <tr style="background:rgba(77,163,255,.05)"><td><b>合计</b></td><td class="money blue"><b>约 ¥762</b></td><td>用券 ≈ ¥762；不用券 ≈ ¥807</td></tr>
+</table>
+</div>
+
+<div class="note">
+<b>别只盯「器件费 ¥200」—— 总价是 ¥762。</b><br>
+真正的大头是<b>扩展库上料费 ¥500</b>：这份 BOM 里有 25 种料不在嘉立创基础库里，
+经济型产线对每种扩展库料收 ¥20 上料费（换料盘、对料、人工），25 种就是 500 块。
+<b>这笔钱不随数量变化</b> —— 贴 2 片是 500，贴 10 片还是 500，所以「只贴 2 片省成本」在这里基本不成立。<br><br>
+<b>想压到 400 以内，只有一条路：</b>把阻容、二极管、LED 这些通用品全部换成嘉立创<b>基础库</b>料号，
+扩展库种类从 25 种降到 8 种以内，能省约 ¥340。但这要重做 BOM 并逐个核对替代料的封装与耐压，
+是个独立任务 —— 需要你确认后我再动。
+</div>
+
+<p style="color:var(--dim);font-size:13px">
+价格为估算区间，实际以立创商城下单时为准。三个最贵的料：
+<code>U10 ADuM4160</code>（约 ¥28）、<code>J1 OBD 座 Type B</code>（约 ¥30）、
+<code>U1 STM32F105RCT6</code>（约 ¥20）。
+</p>
+
+<h2>下单步骤</h2>
+
+<div class="card">
+  <div class="step">
+    <div class="num">1</div>
+    <div class="stepb">
+      <div class="t">先下 PCB 板</div>
+      <div class="d">上传 <code>Arctic603-S_Gerber.zip</code>（直接传 zip，别解压），5 片，双面板，1.6 mm，
+        <b>绿油白字</b>，<b>有铅喷锡</b>。<span class="red">不要选 OSP</span>（经济型 SMT 不支持）。</div>
+    </div>
+  </div>
+  <div class="step">
+    <div class="num">2</div>
+    <div class="stepb">
+      <div class="t">再下 SMT，选经济型，贴 Top 面</div>
+      <div class="d">上传 <code>JLC_BOM_Arctic603-S_V1.0.csv</code> 和 <code>JLC_CPL_Arctic603-S_V1.0.csv</code>。
+        核对：<b>BOM 40 行 / 55 位号，坐标 55 行，Layer 全是 Top</b>。
+        贴片数量填 2 片（起贴量），剩余 3 片选「光板随单发货」留着练手焊。</div>
+    </div>
+  </div>
+  <div class="step">
+    <div class="num">3</div>
+    <div class="stepb">
+      <div class="t">自助匹配选型（40 行逐个确认）</div>
+      <div class="d">重点核对 <b>D4 / D5 = NUP2105L 双向 TVS</b>（别被选成单向或单通道）、
+        L2 = 10 µH / 6.0×6.0 mm 功率电感、U7 = TPS54360DDAR 带散热焊盘、U1 = STM32F105RCT6、
+        U9 = ESP32-C3-WROOM-02-N4（板载天线版）、C6 = 2.2 µF / 100 V。</div>
+    </div>
+  </div>
+  <div class="step">
+    <div class="num">4</div>
+    <div class="stepb">
+      <div class="t">单独买自购件</div>
+      <div class="d">J1（<b>必须 Type B / 24 V 版</b>，农机用）、Y1（8 MHz HC-49S <b>立式</b>，不要买贴片）、
+        2.54 mm 跳线帽 1 个、SWD 调试线 1 套。</div>
+    </div>
+  </div>
+  <div class="step">
+    <div class="num">5</div>
+    <div class="stepb">
+      <div class="t">到货后手焊 12 颗</div>
+      <div class="d">建议顺序：先焊 B 面的 9 颗阻容（练手）→ 焊 U10（拖焊）→ 焊 J7 跳线 →
+        最后焊 J1、Y1 和 J4 的 4 个屏蔽脚（通孔，最简单）。
+        焊完先别上电，量 +5 V 和 +3V3 对地阻值。</div>
+    </div>
+  </div>
+</div>
+
+<h2>四个必须知道的坑</h2>
+
+<div class="note">
+<b>1. U9 是潮敏器件，经济型可能被拦</b><br>
+ESP32-C3-WROOM-02-N4 是 MSL3 潮敏料，而经济型产线明确写「不支持潮敏」。
+实际下单时大概率能过（这模块太常见了，立创有库存料），但要有被拦的准备。
+万一被拦，两个选择：联系 SMT 客服问能否走标准型特批，或者把 U9 改成手焊 —— 但 40 个焊盘对新手不友好，
+优先试第一条路。
+</div>
+
+<div class="note">
+<b>2. U7 和 U9 的焊盘里有散热过孔</b><br>
+这两颗的 GND 焊盘上打了 0.3 mm 过孔（U9 有 12 个，U7 有 8 个），用来导热。
+过孔必须<b>盖油</b>，否则印刷锡膏时会从孔里漏下去，导致虚焊。
+我们板子的过孔默认就是盖油的，嘉立创也默认盖油，正常下单不用管 —— 但如果 DFM 报「焊盘上有开窗过孔」，
+记得确认一下是盖油状态。
+</div>
+
+<div class="note">
+<b>3. 电容耐压已核对，没问题</b><br>
+输入端 24 V 侧只有 <code>C6 2.2 µF / 100 V</code> 一颗，100 V 余量充足。
+<code>C9 100 µF</code> 在 <b>+5 V</b>、<code>C15 220 µF</code> 在 <b>+3V3</b>，
+买 16 V 或 25 V 的常规料就够，不用担心耐压。
+</div>
+
+<div class="note">
+<b>4. 必须用本版重新导出的 Gerber（2026-12-26 17:53 之后）</b><br>
+本版 Gerber 才包含 D4 / D5 的焊盘和走线，并且已经删掉了 R1 / R2。
+用旧 Gerber 配新 BOM 会导致「BOM 有 D4/D5 但板上没焊盘」，直接报错或贴错位。
+判别方法：解压 zip，看 <code>F_Cu</code> 文件生成时间；或者直接在板上找 x≈48 mm 处有没有两个 SOT-23 焊盘。
+</div>
+
+<h2>文件清单</h2>
+
+<div class="card">
+<table>
+  <tr><th>文件</th><th>用途</th></tr>
+  <tr><td><code>Arctic603-S_Gerber.zip</code></td><td>PCB 生产文件（12 个文件，直接传 zip）</td></tr>
+  <tr><td><code>JLC_BOM_Arctic603-S_V1.0.csv</code></td><td>给嘉立创 SMT 的物料清单（40 行 / 55 位号）</td></tr>
+  <tr><td><code>JLC_CPL_Arctic603-S_V1.0.csv</code></td><td>贴片坐标（55 行，已做 Y = 45 − y 翻转）</td></tr>
+  <tr><td><code>Arctic603_完整物料表.csv</code></td><td>70 颗全量，标注加工方式、采购来源与难度</td></tr>
+  <tr><td><code>Arctic603_手工焊接清单.csv</code></td><td>你自己要焊的 12 颗 / 56 焊点，带难度标注</td></tr>
+  <tr><td><code>Arctic603_slim_投板包.zip</code></td><td>以上全部 + README，一次性打包</td></tr>
+</table>
+</div>
+
+<div class="foot">
+Arctic603-S V1.0 · 70 器件 = 55 贴片 + 12 手焊 + 2 纯焊盘 + 1 DNP · 经济型 SMT 贴 Top 面 · 含 D4/D5 TVS
+</div>
+
+</div>
+</body>
+</html>
