@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arctic603-S V1.4 PCB 3D 渲染图集</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px; background: #14171c; color: #e8ecf2; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { max-width: 1440px; margin: 0 auto 24px; }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: .5px; }
+  .sub { color: #9aa7b8; font-size: 14px; line-height: 1.7; }
+  .grid { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 24px; }
+  .card { margin: 0; background: #1d232d; border: 1px solid #2c3544; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .card a img { width: 100%; display: block; background: #cfd0dd; transition: transform .2s ease; }
+  .card a:hover img { opacity: .95; }
+  figcaption { padding: 16px 20px 18px; }
+  figcaption h2 { margin: 0 0 8px; font-size: 18px; color: #f3f6fb; }
+  figcaption p { margin: 0 0 12px; font-size: 14px; line-height: 1.65; color: #b3bece; }
+  .dl { display: inline-block; font-size: 13px; color: #7cc4ff; text-decoration: none; border: 1px solid #345b7e; padding: 5px 12px; border-radius: 6px; }
+  .dl:hover { background: #25384a; }
+  footer { max-width: 1440px; margin: 26px auto 0; color: #7f8b9b; font-size: 12px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Arctic603-S V1.4 控制板 · PCB 3D 渲染图集</h1>
+  <div class="sub">基于实际生产板文件 <b>Arctic603_V1.4.kicad_pcb</b> 用 KiCad 10.0.9 光线追踪器渲染（2400 × 1500 PNG，开启阴影与地板反射）。点击任意图片可在新标签页查看/下载原图。</div>
+</header>
+<div class="grid">
+
+    <figure class="card">
+      <a href="01_主视角_顶面斜视全景.png" target="_blank" title="点击在新标签页打开原图">
+        <img src="01_主视角_顶面斜视全景.png" loading="lazy" alt="主视角：顶面斜视全景">
+      </a>
+      <figcaption>
+        <h2>主视角：顶面斜视全景</h2>
+        <p>整机顶面斜 45° 全景。左侧为 OBD-II 公头与电源输入级，中间为 STM32F105 主控与 CAN 收发器，右上为 ESP32-C3-WROOM-02（板载天线朝右悬出板边），右下为 USB-C。</p>
+        <a class="dl" href="01_主视角_顶面斜视全景.png" download>下载原图（2400×1500 PNG）</a>
+      </figcaption>
+    </figure>
+    <figure class="card">
+      <a href="02_顶面正交俯视图.png" target="_blank" title="点击在新标签页打开原图">
+        <img src="02_顶面正交俯视图.png" loading="lazy" alt="顶面正交俯视图">
+      </a>
+      <figcaption>
+        <h2>顶面正交俯视图</h2>
+        <p>1:1 垂直正交俯视，适合核对器件布局、走线分区和丝印位置。U5（L9637D）按原理图设定为 DNP 不贴装，保留空焊盘。</p>
+        <a class="dl" href="02_顶面正交俯视图.png" download>下载原图（2400×1500 PNG）</a>
+      </figcaption>
+    </figure>
+    <figure class="card">
+      <a href="03_底面斜视全景.png" target="_blank" title="点击在新标签页打开原图">
+        <img src="03_底面斜视全景.png" loading="lazy" alt="底面斜视全景">
+      </a>
+      <figcaption>
+        <h2>底面斜视全景</h2>
+        <p>底面（B.Cu）斜视。可见背面隔离器 U10（ADuM4160）及其周围阻容、BOOT0 跳线焊盘 J7，以及左端 OBD 连接器的两排 16Pin 焊针。</p>
+        <a class="dl" href="03_底面斜视全景.png" download>下载原图（2400×1500 PNG）</a>
+      </figcaption>
+    </figure>
+    <figure class="card">
+      <a href="04_特写_USB-C与WiFi天线端.png" target="_blank" title="点击在新标签页打开原图">
+        <img src="04_特写_USB-C与WiFi天线端.png" loading="lazy" alt="特写：USB-C 与 WiFi 天线端">
+      </a>
+      <figcaption>
+        <h2>特写：USB-C 与 WiFi 天线端</h2>
+        <p>右端特写：下方为 16Pin USB-C 座（朝右插拔，带独立 CC 下拉电阻 R31/R32），上方为 ESP32-C3 模组与向右悬出板外约 5.8mm 的板载天线区域。</p>
+        <a class="dl" href="04_特写_USB-C与WiFi天线端.png" download>下载原图（2400×1500 PNG）</a>
+      </figcaption>
+    </figure>
+    <figure class="card">
+      <a href="05_特写_OBD插头与电源输入.png" target="_blank" title="点击在新标签页打开原图">
+        <img src="05_特写_OBD插头与电源输入.png" loading="lazy" alt="特写：OBD 插头与电源输入级">
+      </a>
+      <figcaption>
+        <h2>特写：OBD 插头与电源输入级</h2>
+        <p>左前斜视：OBD-II 公头外壳及插针保护框伸出板左缘，板内紧邻保险丝 F1、防反接/TVS 二极管、输入大电容与 TPS54360 降压电路（U7 + 功率电感）。</p>
+        <a class="dl" href="05_特写_OBD插头与电源输入.png" download>下载原图（2400×1500 PNG）</a>
+      </figcaption>
+    </figure>
+    <figure class="card">
+      <a href="06_特写_主控MCU与晶振核心.png" target="_blank" title="点击在新标签页打开原图">
+        <img src="06_特写_主控MCU与晶振核心.png" loading="lazy" alt="特写：主控 MCU 与晶振核心">
+      </a>
+      <figcaption>
+        <h2>特写：主控 MCU 与晶振核心</h2>
+        <p>中右部核心特写：STM32F105RCT6（LQFP-64）、立式 HC-49S 晶振 Y1、SWD/调试触点 J5/J6、4 颗状态 LED、BOOT/复位按键 SW2 与 CAN 收发器。</p>
+        <a class="dl" href="06_特写_主控MCU与晶振核心.png" download>下载原图（2400×1500 PNG）</a>
+      </figcaption>
+    </figure>
+<figure class="card"><a href="07_特写_USB-C插口朝右验证.png" target="_blank"><img src="07_特写_USB-C插口朝右验证.png" loading="lazy" alt="特写：USB-C插口朝右验证"></a><figcaption><h2>特写：USB-C 插口朝右验证</h2><p>修正后 J4 位于板右缘，插口开口朝右外侧（+X），16 个信号焊盘朝板内。</p><a class="dl" href="07_特写_USB-C插口朝右验证.png" download>下载原图</a></figcaption></figure>
+<figure class="card"><a href="08_方案B_三颗SMT器件标注图_3200x2000.png" target="_blank"><img src="08_方案B_三颗SMT器件标注图_3200x2000.jpg" loading="lazy" alt="方案B三颗SMT器件标注图"></a><figcaption><h2>方案 B：三颗工厂贴装器件标注图（3200×2000）</h2><p>在高清 3D 渲染图上直接标出方案 B 由嘉立创贴装的 3 颗 BOM 器件：U7（TPS54360DDAR，C44377）、U1（STM32F105RCT6，C8345）、J4（USB-C 母座，C165948）。</p><a class="dl" href="08_方案B_三颗SMT器件标注图_3200x2000.png" download>下载原图（无损 PNG）</a></figcaption></figure>
+<figure class="card"><a href="09_嘉立创J4预览核对诊断图.jpg" target="_blank"><img src="09_嘉立创J4预览核对诊断图.jpg" loading="lazy" alt="嘉立创J4预览核对诊断图"></a><figcaption><h2>嘉立创 J4 预览核对诊断图</h2><p>说明嘉立创 C165948 模型轴心与 KiCad 封装锚点的 1.41mm 差异，以及 CPL 修正（Mid X = 90.3400）后的对齐判据。</p><a class="dl" href="09_嘉立创J4预览核对诊断图.jpg" download>下载原图</a></figcaption></figure></div>
+<footer>
+  渲染说明：① 01~07 为 J4 插口朝右修正后的最新 PCB 渲染图（2400×1500 PNG）。② 为保证外观完整，仅在临时渲染副本中补齐了 3 处 3D 模型引用（U7 文件名拼写修正、J4 用同规格 16Pin 卧贴 USB-C 模型替代官方未收录的 HRO 型号）；U5（L9637D）按原理图 DNP 设定如实保留空焊盘；J5/J6/J7 为裸焊盘/测试点，本来即无封装外壳模型。
+</footer>
+</body>
+</html>

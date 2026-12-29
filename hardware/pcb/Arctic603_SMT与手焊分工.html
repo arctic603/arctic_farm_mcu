@@ -128,8 +128,10 @@ J1 和收发器之间（x 17.6 ~ 38 mm）<b>完全没有空地</b>，放不下 S
 </div>
 
 <p style="color:var(--dim);font-size:13px">
-标准型的 70 mm 门槛来自贴片机夹板轨道的物理夹持宽度，不是随便定的。我们板子 95 × 45 mm，
-高度只有 45 mm，夹不住。要用标准型必须拼板到 70 × 70 以上并加工艺边和 MARK 点，费用直接上到 650 元以上。
+标准型的 70 mm 门槛来自贴片机夹板轨道的物理夹持宽度。我们板子 95 × 45 mm，高度只有 45 mm，夹不住。
+由于 V1.4 的 U9 是 MSL3（且模组耐温 250°C 低于经济型 255°C 炉温），只要让嘉立创贴 U9 就只能选标准型，
+必须拼板到 70×70 以上并加工艺边与 MARK 点（可让客服代拼）。
+规避办法：把 U9 从贴装单删掉改手焊，其余贴片件在标准型下只贴一面（仍需满足标准型夹持尺寸）。
 </p>
 
 <h3>三条路摆在一起看</h3>
@@ -156,26 +158,26 @@ J1 和收发器之间（x 17.6 ~ 38 mm）<b>完全没有空地</b>，放不下 S
 含一颗 LQFP-64 的 STM32 和一颗 ESP32 模块 —— 对手工焊新手等于判死刑。
 </p>
 
-<h2>SMT 贴片清单 · 55 颗</h2>
+<h2>SMT 贴片清单 · 54 颗（全量贴装单）</h2>
 
 <div class="card">
 <table>
   <tr><th>类别</th><th>数量</th><th>位号</th></tr>
   <tr><td>电容 0805/1206/1210</td><td>17</td><td style="font-family:Consolas;font-size:12px">C1–C15, C19, C20</td></tr>
-  <tr><td>电阻 0805</td><td>18</td><td style="font-family:Consolas;font-size:12px">R3–R9, R24–R29, R31–R35</td></tr>
+  <tr><td>电阻 0805</td><td>18</td><td style="font-family:Consolas;font-size:12px">R3–R9, R24–R29, R31–R35（含 R35，位置已微调）</td></tr>
   <tr><td>LED 0805</td><td>4</td><td style="font-family:Consolas;font-size:12px">LED1, LED2, LED3, LED4</td></tr>
   <tr><td>二极管 SMB/SMA/SMC</td><td>3</td><td style="font-family:Consolas;font-size:12px">D1, D2, D3</td></tr>
   <tr><td>TVS SOT-23</td><td>2</td><td style="font-family:Consolas;font-size:12px">D4, D5</td></tr>
   <tr><td>保险丝 1206</td><td>1</td><td style="font-family:Consolas;font-size:12px">F1</td></tr>
   <tr><td>电感</td><td>1</td><td style="font-family:Consolas;font-size:12px">L2</td></tr>
   <tr><td>按键</td><td>1</td><td style="font-family:Consolas;font-size:12px">SW2</td></tr>
-  <tr><td>IC</td><td>7</td><td style="font-family:Consolas;font-size:12px">U1, U2, U3, U4, U7, U8, U9</td></tr>
+  <tr><td>IC / 模块</td><td>6</td><td style="font-family:Consolas;font-size:12px">U1, U2, U3, U7, U8, U9</td></tr>
   <tr><td>USB-C 座</td><td>1</td><td style="font-family:Consolas;font-size:12px">J4（16 个信号脚，4 个屏蔽脚手焊）</td></tr>
 </table>
 </div>
 
 <details>
-<summary>展开看全部 55 个位号与封装</summary>
+<summary>展开看全部 54 个位号与封装</summary>
 <div class="refs">
 C1 100nF 0805 · C2 100nF 0805 · C3 22pF 0805 · C4 22pF 0805 · C5 4.7uF 0805 · C6 2.2uF/100V 1210<br>
 C7 22uF 0805 · C8 100nF 0805 · C9 100uF 1206 · C10 100nF 0805 · C11 6.8nF 0805 · C12 39pF 0805<br>
@@ -185,16 +187,16 @@ R24 53.6k · R25 10.2k · R26 300k · R27 51.1k · R28 162k · R29 13k<br>
 R31 5.1k · R32 5.1k · R33 10k · R34 10k · R35 10k<br>
 LED1 PWR 绿 KT-0805G · LED2 CAN1 红 NCD0805R1 · LED3 CAN2 黄 KT-0805Y · LED4 BT 蓝 XL-2012UBC（均 0805）<br>
 D1 SMBJ33A · D2 SS36 · D3 B560C · D4/D5 NUP2105L（SOT-23 双向 TVS）· F1 1.5A/72V · L2 10uH/3A · SW2 B3U-1000P<br>
-U1 STM32F105RCT6（LQFP-64）· U2/U3 TJA1051T/3（SOIC-8）· U4 SN65HVD1782DR（SOIC-8，通用版）<br>
+U1 STM32F105RCT6（LQFP-64）· U2/U3 TJA1051T/3（SOIC-8）（J1708 收发器已取消，板上无 U4）<br>
 U7 TPS54360DDAR（SO-PowerPAD-8）· U8 AMS1117-3.3（SOT-223）<br>
-U9 ESP32-C3-WROOM-02-N4（板载天线，18×20）· J4 USB-C 16P
+U9 ESP32-C3-WROOM-02-N4（板载 PCB 天线，20×18，料号 C2934560）· J4 USB-C 16P
 </div>
 </details>
 
 <div class="note">
 <b>注意：R1 和 R2 已经不在清单里了。</b><br>
-如果你手上的 BOM 还写着 <code>120R</code>，那是旧版。旧版 BOM 是 41 行 / 56 位号，本版是
-<b>40 行 / 55 位号</b>。U5 也已经从 BOM 里删掉（DNP），如果下单时系统提示
+如果 BOM 行数/位号数与下面的不一致，说明你传的是旧版。<code>投板_V1.4</code> 目录里的全量 SMT BOM 为
+<b>39 行 / 54 位号</b>（U4 J1708 已砍、U5 停售不上料，均不在内；另有 4 颗精简版 BOM 只含 J4/U1/U7/U9）。如果下单时系统提示
 「CPL 里有 U5 但 BOM 里没有」，说明你传的是旧版坐标文件。
 </div>
 
@@ -300,10 +302,10 @@ SOIC-16W 宽体，1.27 mm 间距，16 个脚。比 QFP-0.5 mm 宽松一倍多，
   <div class="step">
     <div class="num">3</div>
     <div class="stepb">
-      <div class="t">自助匹配选型（40 行逐个确认）</div>
+      <div class="t">自助匹配选型（39 行逐个确认；4 颗精简版只有 4 行）</div>
       <div class="d">重点核对 <b>D4 / D5 = NUP2105L 双向 TVS</b>（别被选成单向或单通道）、
         L2 = 10 µH / 6.0×6.0 mm 功率电感、U7 = TPS54360DDAR 带散热焊盘、U1 = STM32F105RCT6、
-        U9 = ESP32-C3-WROOM-02-N4（板载天线版）、C6 = 2.2 µF / 100 V。</div>
+        U9 = ESP32-C3-WROOM-02-N4（板载 PCB 天线，料号 <b>C2934560</b>）、C6 = 2.2 µF / 100 V。</div>
     </div>
   </div>
   <div class="step">
@@ -328,11 +330,11 @@ SOIC-16W 宽体，1.27 mm 间距，16 个脚。比 QFP-0.5 mm 宽松一倍多，
 <h2>四个必须知道的坑</h2>
 
 <div class="note">
-<b>1. U9 是潮敏器件，经济型可能被拦</b><br>
-ESP32-C3-WROOM-02-N4 是 MSL3 潮敏料，而经济型产线明确写「不支持潮敏」。
-实际下单时大概率能过（这模块太常见了，立创有库存料），但要有被拦的准备。
-万一被拦，两个选择：联系 SMT 客服问能否走标准型特批，或者把 U9 改成手焊 —— 但 40 个焊盘对新手不友好，
-优先试第一条路。
+<b>1. U9 只能走标准型，且标准型要拼板</b><br>
+U9（ESP32-C3-WROOM-02-N4，板载天线版）是 MSL3 潮敏料，经济型明文「不支持潮敏」；且经济型回流 255°C 超过模组 250°C 上限。<br>
+所以选标准型（240°C）。但标准型最小 70×70mm、要工艺边和 MARK 点，我们板 95×45mm 短边不够 → 需让客服代拼板/加工艺边。<br>
+若不接受这笔费用：把 U9 从 BOM/CPL 删除改手焊。18 个半孔可电烙铁拖焊，底部散热焊盘不上锡也不影响基本功能（GND 走 pin9）。<br>
+V1.4 已换板载天线版，不再需要外接天线与馈线；天线悬出板右缘 5.75mm，外壳要留让位（详见 投板_V1.4/README_投板说明.txt）。
 </div>
 
 <div class="note">

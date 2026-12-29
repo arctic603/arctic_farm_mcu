@@ -1,0 +1,5 @@
+﻿Comment,Designator,Footprint,Quantity,Description
+TYPE-C-31-M-12,J4,TYPE-C-31-M-12,1,贴片Type-C座
+STM32F105RCT6,U1,LQFP-64,1,贴片IC
+TPS54360DDAR,U7,SOIC-8(EP),1,贴片IC
+ESP32-C3-WROOM-02-N4,U9,ESP32-C3-WROOM-02,1,贴片WiFi模块
