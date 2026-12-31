@@ -38,6 +38,10 @@ pub mod sid {
     pub const SECURITY_ACCESS: u8 = 0x27;
     /// 按 ID 写数据。
     pub const WRITE_DATA_BY_IDENTIFIER: u8 = 0x2E;
+    /// 按 ID 控制输入输出（动作测试）。
+    pub const INPUT_OUTPUT_CONTROL_BY_IDENTIFIER: u8 = 0x2F;
+    /// 例程控制（特殊功能：DPF 再生、自检等）。
+    pub const ROUTINE_CONTROL: u8 = 0x31;
     /// 在线保持（TesterPresent）。
     pub const TESTER_PRESENT: u8 = 0x3E;
     /// 负响应。
@@ -62,6 +66,30 @@ pub mod reset {
     pub const KEY_OFF_ON: u8 = 0x02;
     /// 软复位。
     pub const SOFT: u8 = 0x03;
+}
+
+/// `0x2F` 输入输出控制参数（ISO 14229-1 Annex E）。
+///
+/// `0x00`~`0x02` 的请求不带控制状态字节，`0x03` 必须带目标值字节。
+pub mod io_control {
+    /// 把控制权交还 ECU。
+    pub const RETURN_CONTROL_TO_ECU: u8 = 0x00;
+    /// 恢复默认值。
+    pub const RESET_TO_DEFAULT: u8 = 0x01;
+    /// 冻结当前状态。
+    pub const FREEZE_CURRENT_STATE: u8 = 0x02;
+    /// 短时调整到指定值（请求要带控制状态字节）。
+    pub const SHORT_TERM_ADJUSTMENT: u8 = 0x03;
+}
+
+/// `0x31` 例程控制类型（sub-function）。
+pub mod routine {
+    /// 启动例程。
+    pub const START: u8 = 0x01;
+    /// 停止例程。
+    pub const STOP: u8 = 0x02;
+    /// 查询例程结果。
+    pub const REQUEST_RESULTS: u8 = 0x03;
 }
 
 /// `0x19` 子功能。
@@ -156,6 +184,8 @@ pub fn sid_text(service: u8) -> &'static str {
         sid::READ_DATA_BY_IDENTIFIER => "读数据",
         sid::SECURITY_ACCESS => "安全访问",
         sid::WRITE_DATA_BY_IDENTIFIER => "写数据",
+        sid::INPUT_OUTPUT_CONTROL_BY_IDENTIFIER => "输入输出控制",
+        sid::ROUTINE_CONTROL => "例程控制",
         sid::TESTER_PRESENT => "在线保持",
         _ => "未知服务",
     }
@@ -210,6 +240,24 @@ pub enum Request {
         /// 3 字节 DTC 组。
         group: u32,
     },
+    /// `0x2F` 按 DID 控制输入输出（动作测试）。
+    IoControl {
+        /// 被控制的 DID（输入/输出信号标识）。
+        did: u16,
+        /// 控制参数，见 [`io_control`]。
+        option: u8,
+        /// 控制状态字节（`SHORT_TERM_ADJUSTMENT` 必填，其余可以为空）。
+        state: Vec<u8>,
+    },
+    /// `0x31` 例程控制（特殊功能）。
+    RoutineControl {
+        /// 子功能，见 [`routine`]。
+        kind: u8,
+        /// 例程标识（RID）。
+        rid: u16,
+        /// 例程输入数据（可空，内容由 ECU 规格定义）。
+        data: Vec<u8>,
+    },
     /// `0x27` 请求种子（`level` 为奇数，如 `0x01`）。
     SecuritySeed {
         /// 安全等级。
@@ -242,6 +290,8 @@ impl Request {
             Request::ReadDataById { .. } => sid::READ_DATA_BY_IDENTIFIER,
             Request::ReadDtcByStatusMask { .. } => sid::READ_DTC_INFORMATION,
             Request::ClearDtc { .. } => sid::CLEAR_DIAGNOSTIC_INFORMATION,
+            Request::IoControl { .. } => sid::INPUT_OUTPUT_CONTROL_BY_IDENTIFIER,
+            Request::RoutineControl { .. } => sid::ROUTINE_CONTROL,
             Request::SecuritySeed { .. } | Request::SecurityKey { .. } => sid::SECURITY_ACCESS,
             Request::Raw { data } => data.first().copied().unwrap_or(0),
         }
@@ -267,6 +317,26 @@ impl Request {
                     ((group >> 8) & 0xFF) as u8,
                     (group & 0xFF) as u8,
                 ]
+            }
+            Request::IoControl { did, option, state } => {
+                let b = did.to_be_bytes();
+                let mut v = Vec::with_capacity(4 + state.len());
+                v.push(sid::INPUT_OUTPUT_CONTROL_BY_IDENTIFIER);
+                v.push(b[0]);
+                v.push(b[1]);
+                v.push(*option);
+                v.extend_from_slice(state);
+                v
+            }
+            Request::RoutineControl { kind, rid, data } => {
+                let b = rid.to_be_bytes();
+                let mut v = Vec::with_capacity(4 + data.len());
+                v.push(sid::ROUTINE_CONTROL);
+                v.push(*kind);
+                v.push(b[0]);
+                v.push(b[1]);
+                v.extend_from_slice(data);
+                v
             }
             Request::SecuritySeed { level } => vec![sid::SECURITY_ACCESS, *level],
             Request::SecurityKey { level, key } => {
@@ -925,6 +995,42 @@ mod tests {
             Request::EcuReset { kind: reset::SOFT }.encode(),
             vec![0x11, 0x03]
         );
+    }
+
+    #[test]
+    fn io_control_and_routine_encode() {
+        // 2F：DID 大端 + 控制参数 + 控制状态（0x03 短期调整必带）
+        let io = Request::IoControl {
+            did: 0x1234,
+            option: io_control::SHORT_TERM_ADJUSTMENT,
+            state: vec![0x01, 0x02],
+        };
+        assert_eq!(io.sid(), 0x2F);
+        assert_eq!(io.encode(), vec![0x2F, 0x12, 0x34, 0x03, 0x01, 0x02]);
+        // 0x00 交还控制权：可以不带控制状态
+        let io2 = Request::IoControl {
+            did: 0x9B00,
+            option: io_control::RETURN_CONTROL_TO_ECU,
+            state: vec![],
+        };
+        assert_eq!(io2.encode(), vec![0x2F, 0x9B, 0x00, 0x00]);
+        // 31：子功能 + RID 大端 + 例程数据（可空）
+        let rc = Request::RoutineControl {
+            kind: routine::START,
+            rid: 0x0203,
+            data: vec![],
+        };
+        assert_eq!(rc.sid(), 0x31);
+        assert_eq!(rc.encode(), vec![0x31, 0x01, 0x02, 0x03]);
+        let rc2 = Request::RoutineControl {
+            kind: routine::REQUEST_RESULTS,
+            rid: 0xFF00,
+            data: vec![0xAA],
+        };
+        assert_eq!(rc2.encode(), vec![0x31, 0x03, 0xFF, 0x00, 0xAA]);
+        // 正响应 SID 的中文名（6F / 71 减 0x40 后命中）
+        assert_eq!(sid_text(0x6F), "输入输出控制");
+        assert_eq!(sid_text(0x71), "例程控制");
     }
 
     #[test]

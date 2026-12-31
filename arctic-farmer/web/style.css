@@ -605,6 +605,44 @@ table.grid.fault-grid { min-width: 720px; }
 .chk-verdict.warn { color: var(--warn); }
 .chk-verdict.fail { color: var(--err); }
 
+/* ---------------- 诊断功能视图（六项基本功能） ---------------- */
+.diag-wrap { padding: 8px; }
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(320px, 1fr));
+  gap: 8px;
+}
+.diag-card {
+  border: 1px solid var(--group-line);
+  background: var(--group-bg);
+  display: flex; flex-direction: column;
+  min-width: 0;
+}
+.diag-card.wide { grid-column: 1 / -1; }
+.dg-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 4px 8px;
+  background: var(--group-title-bg);
+  border-bottom: 1px solid var(--group-line);
+}
+.dg-title { font-weight: 600; color: var(--group-title-text); white-space: nowrap; }
+.dg-row {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 8px 2px;
+}
+.dg-row label { color: var(--body-text); white-space: nowrap; }
+.diag-card > .fhint { padding: 2px 8px 7px; }
+.diag-card table.grid { border-top: 1px solid var(--grid-line); }
+.diag-card .dg-last {
+  padding: 6px 8px;
+  color: var(--body-text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+table.dg-flowgrid tbody td { border-bottom: 1px solid var(--grid-line); }
+table.dg-flowgrid td.df-name { width: 110px; color: var(--muted); }
+table.dg-flowgrid td.df-val { font-family: var(--mono); color: var(--body-text); }
+
 /* 滚动条 */
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: var(--bar); }

@@ -70,15 +70,16 @@ PA11/PA12 的 USB CDC，但 `vci-fw` 目前**没有实现 USB CDC**（见 `docs/
 ## 功能
 
 - **仪表视图**（灵感来自农机 HUD）：大圆转速表（0–6000 r/min）+ 6 张数值卡片（车速 / 冷却液温度 / 机油压力 / 燃油消耗 / 发动机小时 / 电池电压）+ 顶部 DM1 四灯（MIL / 停机 / 警告 / 保护）与故障条数；水温 >105 °C 标黄、>110 °C 标红
-- **多视图**：`新建视图` 里可开 仪表 / CAN 报文 / SAE J1939 / UDS 诊断 / 数据流 / 故障汇总 / 设备管理 / 发送数据；每格带标题栏与关闭按钮，并排显示（启动时默认打开 仪表 + CAN + J1939）
+- **多视图**：`新建视图` 里可开 仪表 / CAN 报文 / SAE J1939 / UDS 诊断 / 诊断功能 / 数据流 / 故障汇总 / 设备管理 / 发送数据；每格带标题栏与关闭按钮，并排显示（启动时默认打开 仪表 + CAN + J1939）
 - **CAN 视图**：列 `序号 / 时间标识 / 源通道 / 帧ID / CAN类型 / 方向 / 长度 / 数据`（可选 `周期(ms)` 列），表头下带逐列过滤（时间 / 帧ID / 通道 / 类型 / 方向 / 长度 / 数据）；表头右缘**拖动调列宽**（记住）；表体**右键**：复制该行 / 只看此 ID / 只看此通道 / 清除过滤
 - **SAE J1939 视图**：列 `序号 / 帧ID / 时间标识 / 解析 / 长度 / 数据`（可选 `周期(ms)` 列）；DM1 / DM2 行琥珀色高亮并带 SPN 名与 FMI 文本；加载 DBC 后「解析」列追加信号值（如 `EngSpeed=605.50 rpm`）
 - **表格显示设置**（CAN / J1939 视图工具条「显示设置」）：时间格式 绝对（连接后秒）/ 相对首帧（秒）/ 增量（与上一行差值 ms）；列显隐（含 `周期(ms)`，即同一「通道+帧ID」相邻帧间隔）；列宽与列显隐存 `localStorage`（`af-view`），过滤条件 / 分类显示存 `af-prefs`；**窗口尺寸**记在 `%LOCALAPPDATA%\ArcticFarmer\window.txt`，下次启动恢复
 - **UDS 诊断视图**：`一键诊断`（扩展会话 → 读故障码 → 读 VIN → 回默认会话，带分步进度与结论）、`0x19 02` 读故障码 → DTC 表、`0x14` 清码、`0x10` 会话切换、`0x22` 读 DID、**常用服务下拉**（`10 01/02/03`、`11 01/02/03`、`19 02`、`14`、`27 01`、`3E 00`）、**原始报文输入**（hex，如 `22 F1 90`；≤7 字节单帧，>7 字节自动走 ISO-TP 多帧 FF→等 FC→CF）；负响应 NRC 翻中文
 - **UDS 事务**：请求发出后等应答（默认 1 s 超时 → 报文表报超时；中途 `7F xx 78` 自动延长 5 s；都可改）；**P2 / P2* 时序告警**（默认 50 / 5000 ms，超阈只写告警行不终止等待）；**在线保活**（空闲时按周期自动发 `3E 00`）；同一时刻只允许一条在等
+- **诊断功能视图**（六项基本功能，对应 `docs/TODO.md` §D）：① **读版本信息** —— 按 F187 备件号 / F188 软件号 / F189 软件版本 / F18A 供应商标识 / F18B 生产日期 / F190 VIN / F191 硬件版本 / F195 供应商软件版本 / F199 编程日期 依次 `0x22`，表格显示 值(hex) / 文本 / 状态（NRC / 超时），自动跳过不支持的项；② **读故障码** —— `19 02` 按钮 + 打开故障汇总，并显示 UDS / J1939 条数；③ **清故障码** —— UDS `10 03` 后 `14 FF FF FF`；**J1939 清码** 向目标 SA 发 PGN 59904 请求 DM11（65235，清当前）/ DM3（65228，清历史），等 59392 ACK/NACK（1.5 s 超时提示），`SA=FF` 为全局请求；④ **读数据流** —— J1939 实时信号表（转速 / 车速 / 水温 / 油压 / 油温 / 油耗 / 工时 / 电瓶电压）+ 打开 DID 轮询；⑤ **动作测试（0x2F）** —— DID + 控制参数（00 交还 / 01 恢复默认 / 02 冻结当前 / 03 短期调整需状态值）+ 控制状态字节，正响应 `6F` 解析；⑥ **特殊功能（0x31 例程）** —— 子功能 01 启动 / 02 停止 / 03 查结果 + RID + 例程数据，正响应 `71` 解析；页面底部「最近应答」显示最近一条 UDS 结果
 - **ISO-TP 发送选项**：29 位寻址（`0x18DAxxF1` / `0x18DAF1xx`，扩展帧）、STmin 强制覆盖（留空跟随 ECU 流控帧）、帧尾填充 `0xCC` / `0x00`
 - **数据流监控视图**：维护一个 DID 轮询表 —— 每条自定 DID / 周期（≥20 ms）；后台空闲时到期自动发 `0x22`，表格显示 `DID / 名称 / 周期 / 状态 / ON / 值(hex) / 文本 / 次数 / 变化`；值变化时行琥珀色高亮约 1.5 s；可逐条启停 / 删除 / 全部停止 / 清空；负响应或超时在「状态」列红字显示 NRC；常见 DID 自动带名称（F190 VIN、F187 备件号、F191 硬件版本…），未知不猜
-- **故障汇总视图**：J1939 DM1（当前）/ DM2（历史）按 `SA + PGN + SPN + FMI + OC + CM` 去重累计 —— `SA / 来源 / SPN / 名称 / FMI / 故障模式 / OC / 次数 / 最近`；可清空（UDS 故障码仍在「UDS 诊断」视图）
+- **故障汇总视图**：J1939 DM1（当前）/ DM2（历史）按 `SA + PGN + SPN + FMI + OC + CM` 去重累计 —— `SA / 来源 / SPN / 名称 / FMI / 故障模式 / OC / 次数 / 最近`；「清空汇总」只清本页列表，**清 ECU 里的故障码**去「诊断功能」视图（UDS `14` / J1939 请求 59904）
 - **视图工具条**：**实时保存**（后台线程把之后产生的每一行追加写进 CSV，UTF-8 BOM + CRLF；写盘失败自动停并在报文表报错）/ **原始流**（录制串口/TCP 的原始 SLIP 字节流到 `.bin`，可给「文件回放」用；VCI 兼容卡无 SLIP 不录）/ 保存（把当前表格导出 CSV）/ 清空 / 暂停 / 分类显示 / 显示设置
 - **发送数据视图**：CAN1 / CAN2、标准·扩展、帧 ID、数据；UDS `10 01` 与 J1939 请求预设；最近发送回填；**K 线发送（预留）**
 - **定时发送（周期帧）**：发送视图里维护一个列表 —— 每条自定总线 / 帧 ID / 标准·扩展 / 数据 / 周期（≥20 ms）/ 次数（`-1` = 一直发）/ 失败策略（失败即停用 或 失败后继续重试）；逐条「停止 / 启动 / 删除」；每拍一次 poll 最多发一帧（掉拍不补发）；发送成功会在报文表出现 `Tx` 行（备注「定时」）
@@ -120,6 +121,10 @@ PA11/PA12 的 USB CDC，但 `vci-fw` 目前**没有实现 USB CDC**（见 `docs/
 | `claim_address` | `sa` `name` | `name` 是 16 位十六进制**字符串**（u64 超过 JS 安全整数） |
 | `uds_request` | `kind` `arg` | `kind`：`session_default` / `session_extended` / `session_programming` / `reset_hard` / `reset_keyoff` / `reset_soft` / `security_seed` / `read_dtc` / `clear_dtc` / `read_did`(`arg`=DID) / `read_vin` / `tester_present`；走 CAN1 `0x7E0` |
 | `uds_raw` | `data` | 任意 UDS 报文 hex（≤7 字节单帧；>7 字节自动 ISO-TP 多帧，最大 4095 字节），与 `uds_request` 共用事务 |
+| `read_versions` | — | 依次读 9 个标准版本 DID（结果在 `poll.versions`，进度 `poll.verScan`；可重复调用重扫） |
+| `io_control` | `did` `option` `data` | 动作测试 `0x2F`：`option` 0 交还 / 1 恢复默认 / 2 冻结 / 3 短期调整（`data` 为目标值 hex，03 时必填） |
+| `routine_control` | `sub` `rid` `data` | 特殊功能 `0x31`：`sub` 1 启动 / 2 停止 / 3 查结果；`data` 为例程输入 hex（可空） |
+| `j1939_clear` | `sa` `historical` `ownSa`? | J1939 清码：向 SA 发 PGN 59904 请求 DM11（`historical=false`）/ DM3（`true`）；本机源地址缺省 249（0xF9）；`sa=255` 全局请求 |
 | `checkup_start` | — | 一键诊断（4 步，结果在 `poll.check`） |
 | `periodic_add` | `bus` `id` `ext` `data` `intervalMs` `count` `failContinue`? | 添加定时发送（`count` = -1 一直发；周期 ≥20 ms；`failContinue` 缺省 false = 失败即停用） |
 | `periodic_toggle` | `id` `enabled` | 启/停某条 |
@@ -140,7 +145,7 @@ PA11/PA12 的 USB CDC，但 `vci-fw` 目前**没有实现 USB CDC**（见 `docs/
 | `raw_stop` | — | 停止原始流录制，返回字节数 |
 | `reset` | — | 软件复位 |
 
-`poll` 除 `rows` / 计数外还返回：`dash`（仪表快照）、`check`（一键诊断状态）、`dtc` / `dtcAt` / `dtcAvailability`、`udsBusy` / `udsSending` / `udsWaitMs` / `udsTimeoutMs` / `udsPendingMs`、`udsP2Ms` / `udsP2StarMs`、`isotpExtended` / `isotpStmin` / `isotpFill`、`periodic`、`dids`、`faults`（DM1/DM2 汇总）、`devs` / `activeDev`（多设备）、`keepaliveMs`、`dbcInfo`、`nowMs`（本次 poll 时刻）、`recording` / `recLines`（CSV 实时保存）、`rawRecording` / `rawBytes`（原始流录制）。
+`poll` 除 `rows` / 计数外还返回：`dash`（仪表快照）、`check`（一键诊断状态）、`dtc` / `dtcAt` / `dtcAvailability`、`udsBusy` / `udsSending` / `udsWaitMs` / `udsTimeoutMs` / `udsPendingMs`、`udsLast`（最近一条 UDS 应答摘要）、`udsP2Ms` / `udsP2StarMs`、`isotpExtended` / `isotpStmin` / `isotpFill`、`periodic`、`dids`、`versions` / `verScan`（版本信息扫描结果与进度）、`faults`（DM1/DM2 汇总）、`devs` / `activeDev`（多设备）、`keepaliveMs`、`dbcInfo`、`nowMs`（本次 poll 时刻）、`recording` / `recLines`（CSV 实时保存）、`rawRecording` / `rawBytes`（原始流录制）。
 
 ## 还没做
 

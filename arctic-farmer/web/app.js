@@ -76,6 +76,9 @@ let checkState = null;
 let checkSig = '';
 let didState = [];
 let didSig = '';
+let verState = [];
+let verSig = '';
+let verScan = null;
 let faultState = [];
 let faultSig = '';
 let devsSig = '';
@@ -96,6 +99,7 @@ const VIEW_TITLES = {
   j1939: 'SAE J1939',
   dtc: 'UDS 诊断',
   dids: '数据流',
+  diag: '诊断功能',
   faults: '故障汇总',
   device: '设备管理',
   send: '发送数据',
@@ -126,6 +130,7 @@ function openView(type) {
   else if (type === 'can' || type === 'j1939') buildTablePane(pane);
   else if (type === 'dtc') buildDtcPane(pane);
   else if (type === 'dids') buildDidPane(pane);
+  else if (type === 'diag') buildDiagPane(pane);
   else if (type === 'faults') buildFaultsPane(pane);
   else if (type === 'device') buildDevicePane(pane);
   else if (type === 'send') buildSendPane(pane);
@@ -137,6 +142,7 @@ function openView(type) {
   if (pane.tbody) rebuildPane(pane);
   if (type === 'dtc') renderDtcPane(pane);
   if (type === 'dids') renderDidPane(pane);
+  if (type === 'diag') { renderVersions(pane); updateDiagLive(pane); }
   if (type === 'faults') renderFaultsPane(pane);
   if (type === 'device') refreshPortsInto(pane);
   syncPauseUi();
@@ -838,6 +844,7 @@ function setStats(res) {
       }
     }
     if (p.type === 'dash') updateDashPane(p);
+    if (p.type === 'diag') updateDiagLive(p);
     if (p.type === 'device') syncDeviceExtras(p, res);
     if (p.type === 'dtc' && p.reqEl) {
       setText(p.reqEl, res.udsBusy
@@ -894,6 +901,17 @@ async function doPoll() {
       periodicSig = psig;
       periodicState = res.periodic || [];
       for (const p of panes) if (p.type === 'send') renderPeriodic(p);
+    }
+
+    // 版本信息扫描（诊断功能视图）
+    const vers = res.versions || [];
+    const vscan = (res.verScan === undefined) ? null : res.verScan;
+    const vsig = JSON.stringify([vers, vscan]);
+    if (vsig !== verSig) {
+      verSig = vsig;
+      verState = vers;
+      verScan = vscan;
+      for (const p of panes) if (p.type === 'diag') renderVersions(p);
     }
 
     // DID 数据流监控（有变化高亮时用 300 ms 粒度重算，用来让高亮自动淡出）
@@ -1994,6 +2012,217 @@ function verdictLabel(v) {
   return '';
 }
 
+// ---------------- 诊断功能（六项基本功能入口） ----------------
+// 读版本信息 / 读故障码 / 清故障码 / 读数据流 / 动作测试 / 特殊功能。
+// 后端命令：read_versions / uds_request / j1939_clear / io_control / routine_control。
+function buildDiagPane(pane) {
+  const body = document.createElement('div');
+  body.className = 'pane-body diag-wrap';
+  body.innerHTML =
+    '<div class="diag-grid">' +
+      '<div class="diag-card wide">' +
+        '<div class="dg-head"><span class="dg-title">1 · 读版本信息</span>' +
+          '<button class="pb-btn dg-verread">读取版本信息</button>' +
+          '<span class="fhint dg-verhint">点按钮依次读标准版本 DID（0x22）</span></div>' +
+        '<table class="grid dg-vergrid">' +
+          '<colgroup><col style="width:64px"><col style="width:120px"><col><col style="width:150px"><col style="width:150px"></colgroup>' +
+          '<thead><tr class="hrow"><th>DID</th><th>名称</th><th>值（hex）</th><th>文本</th><th>状态</th></tr></thead>' +
+          '<tbody></tbody></table>' +
+      '</div>' +
+      '<div class="diag-card">' +
+        '<div class="dg-head"><span class="dg-title">2 · 读故障码</span></div>' +
+        '<div class="dg-row">' +
+          '<button class="pb-btn dg-readdtc">UDS 读故障码（19 02）</button>' +
+          '<button class="pb-btn dg-openfaults">打开故障汇总</button>' +
+        '</div>' +
+        '<div class="fhint dg-dtcinfo">—</div>' +
+        '<div class="fhint">J1939 的 DM1（当前）/ DM2（历史）随总线自动上报并累计到「故障汇总」</div>' +
+      '</div>' +
+      '<div class="diag-card">' +
+        '<div class="dg-head"><span class="dg-title">3 · 清故障码</span></div>' +
+        '<div class="dg-row">' +
+          '<button class="pb-btn dg-ext">先切扩展会话</button>' +
+          '<button class="pb-btn dg-cleardtc">UDS 清码（14 FF FF FF）</button>' +
+        '</div>' +
+        '<div class="dg-row">' +
+          '<label>目标 SA</label><input class="tx w60 dg-sa" value="00">' +
+          '<label>本机 SA</label><input class="tx w60 dg-own" value="F9">' +
+          '<label><input type="checkbox" class="dg-hist"> 清历史（DM3）</label>' +
+          '<button class="pb-btn dg-jclear">J1939 清码（请求 59904）</button>' +
+        '</div>' +
+        '<div class="fhint">J1939 清码：向目标 SA 发 PGN 59904 请求 DM11（65235）/ DM3（65228），ECU 回 59392 ACK/NACK；SA 填 FF 为全局请求（不保证 ACK）</div>' +
+      '</div>' +
+      '<div class="diag-card wide">' +
+        '<div class="dg-head"><span class="dg-title">4 · 读数据流</span>' +
+          '<button class="pb-btn dg-opendid">打开数据流监控（DID 轮询）</button></div>' +
+        '<table class="grid dg-flowgrid"><tbody></tbody></table>' +
+        '<div class="fhint">上表是 J1939 实时信号（自动更新）；UDS 数据流在「数据流」视图按 DID + 周期轮询（0x22）</div>' +
+      '</div>' +
+      '<div class="diag-card">' +
+        '<div class="dg-head"><span class="dg-title">5 · 动作测试（0x2F）</span></div>' +
+        '<div class="dg-row">' +
+          '<label>DID</label><input class="tx w60 dg-iodid" placeholder="如 9B00">' +
+          '<label>控制参数</label>' +
+          '<select class="pb-select dg-ioopt">' +
+            '<option value="3">03 短期调整（填状态值）</option>' +
+            '<option value="0">00 交还控制给 ECU</option>' +
+            '<option value="1">01 恢复默认值</option>' +
+            '<option value="2">02 冻结当前状态</option>' +
+          '</select>' +
+          '<label>状态值</label><input class="tx w180 dg-iostate" placeholder="hex，如 3C">' +
+          '<button class="pb-btn dg-iosend">发送</button>' +
+        '</div>' +
+        '<div class="fhint">按 ECU 规格填被控 DID 与目标值；需要扩展会话 / 安全访问的先切会话或解锁</div>' +
+      '</div>' +
+      '<div class="diag-card">' +
+        '<div class="dg-head"><span class="dg-title">6 · 特殊功能（0x31 例程）</span></div>' +
+        '<div class="dg-row">' +
+          '<label>子功能</label>' +
+          '<select class="pb-select dg-rcsub">' +
+            '<option value="1">01 启动例程</option>' +
+            '<option value="2">02 停止例程</option>' +
+            '<option value="3">03 查询结果</option>' +
+          '</select>' +
+          '<label>RID</label><input class="tx w60 dg-rcrid" placeholder="如 0203">' +
+          '<label>数据</label><input class="tx w120 dg-rcdata" placeholder="hex，可空">' +
+          '<button class="pb-btn dg-rcsend">发送</button>' +
+        '</div>' +
+        '<div class="fhint">例程如 DPF 再生、学习值复位等由 ECU 规格定义 RID 与数据；正响应 71 &lt;子功能&gt; &lt;RID&gt; 数据</div>' +
+      '</div>' +
+      '<div class="diag-card wide">' +
+        '<div class="dg-head"><span class="dg-title">最近应答</span></div>' +
+        '<div class="dg-last fhint">（还没发过 UDS 请求）</div>' +
+      '</div>' +
+    '</div>';
+  pane.el.appendChild(body);
+
+  pane.verBody = body.querySelector('.dg-vergrid tbody');
+  pane.verHint = body.querySelector('.dg-verhint');
+  pane.dtcInfo = body.querySelector('.dg-dtcinfo');
+  pane.flowBody = body.querySelector('.dg-flowgrid tbody');
+  pane.lastEl = body.querySelector('.dg-last');
+
+  const uds = (kind, arg) => invoke('uds_request', { kind, arg: arg || 0 }).catch((e) => toast(String(e)));
+  const hexInt = (sel, label, maxLen) => {
+    const t = body.querySelector(sel).value.trim().replace(/^0x/i, '');
+    if (!/^[0-9a-fA-F]+$/.test(t) || t.length > maxLen) {
+      toast(label + ' 必须是 1~' + maxLen + ' 位十六进制');
+      return null;
+    }
+    return parseInt(t, 16);
+  };
+
+  body.querySelector('.dg-verread').addEventListener('click', () => {
+    invoke('read_versions').then(() => toast('开始读取版本信息…')).catch((e) => toast(String(e)));
+  });
+  body.querySelector('.dg-readdtc').addEventListener('click', () => uds('read_dtc', 0));
+  body.querySelector('.dg-openfaults').addEventListener('click', () => openView('faults'));
+  body.querySelector('.dg-opendid').addEventListener('click', () => openView('dids'));
+  body.querySelector('.dg-ext').addEventListener('click', () => uds('session_extended', 0));
+  body.querySelector('.dg-cleardtc').addEventListener('click', () => {
+    if (confirm('清除故障码会清掉 ECU 里已存的故障记录，继续吗？')) uds('clear_dtc', 0);
+  });
+  body.querySelector('.dg-jclear').addEventListener('click', () => {
+    const sa = hexInt('.dg-sa', '目标 SA', 2);
+    if (sa === null) return;
+    const own = hexInt('.dg-own', '本机 SA', 2);
+    if (own === null) return;
+    const historical = body.querySelector('.dg-hist').checked;
+    const what = historical ? 'DM3（清历史故障）' : 'DM11（清当前故障）';
+    const saStr = '0x' + sa.toString(16).toUpperCase().padStart(2, '0');
+    if (!confirm('将向 SA ' + saStr + ' 发 J1939 清码请求 ' + what + '，继续吗？')) return;
+    invoke('j1939_clear', { sa, historical, ownSa: own }).catch((e) => toast(String(e)));
+  });
+  body.querySelector('.dg-iosend').addEventListener('click', () => {
+    const did = hexInt('.dg-iodid', 'DID', 4);
+    if (did === null) return;
+    const option = parseInt(body.querySelector('.dg-ioopt').value, 10);
+    const data = body.querySelector('.dg-iostate').value.trim();
+    if (option === 3 && !data) { toast('短期调整（03）要在「状态值」里填目标值字节'); return; }
+    if (!confirm('动作测试会主动控制 ECU 的输出/执行器，请确认现场安全后继续。')) return;
+    invoke('io_control', { did, option, data }).catch((e) => toast(String(e)));
+  });
+  body.querySelector('.dg-rcsend').addEventListener('click', () => {
+    const rid = hexInt('.dg-rcrid', 'RID', 4);
+    if (rid === null) return;
+    const sub = parseInt(body.querySelector('.dg-rcsub').value, 10);
+    const data = body.querySelector('.dg-rcdata').value.trim();
+    if (!confirm('例程控制可能触发 ECU 内部动作（再生、复位等），继续吗？')) return;
+    invoke('routine_control', { sub, rid, data }).catch((e) => toast(String(e)));
+  });
+}
+
+/// 版本信息表（9 个标准 DID 的扫描结果）。
+function renderVersions(pane) {
+  if (!pane.verBody) return;
+  const list = verState || [];
+  pane.verBody.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  list.forEach((v) => {
+    const tr = document.createElement('tr');
+    const did = '0x' + v.did.toString(16).toUpperCase().padStart(4, '0');
+    let valCell = '<span class="fhint">—</span>';
+    let stCell = '<span class="fhint">' + (v.at ? '—' : '未读') + '</span>';
+    if (v.error) {
+      stCell = '<span class="did-err">' + esc(v.error) + '</span>';
+    } else if (v.at && v.value !== null && v.value !== undefined) {
+      valCell = v.value ? esc(v.value) : '<span class="fhint">（空）</span>';
+      stCell = '<span class="did-ok">正常</span>';
+    }
+    tr.innerHTML = '<td class="c-mono">' + did + '</td>' +
+      '<td>' + esc(v.name || '—') + '</td>' +
+      '<td class="c-mono c-data">' + valCell + '</td>' +
+      '<td class="c-mono">' + esc(v.ascii || '') + '</td>' +
+      '<td>' + stCell + '</td>';
+    frag.appendChild(tr);
+  });
+  pane.verBody.appendChild(frag);
+  if (pane.verHint) {
+    let hint = '点按钮依次读标准版本 DID（0x22）';
+    if (verScan !== null && verScan !== undefined) {
+      hint = '正在读取 ' + (verScan + 1) + ' / ' + list.length + ' …';
+    } else if (list.some((v) => v.at)) {
+      const ok = list.filter((v) => !v.error && v.at).length;
+      hint = '读取完成：成功 ' + ok + ' / ' + list.length + ' 项';
+    }
+    pane.verHint.textContent = hint;
+  }
+}
+
+/// 诊断功能页的实时部分（数据流表 + 故障码计数 + 最近应答）。
+function updateDiagLive(pane) {
+  if (!pane.flowBody) return;
+  const d = dashState || null;
+  const num = (v, digits, unit) => (v === null || v === undefined) ? '—' : (Number(v).toFixed(digits) + ' ' + unit);
+  const adc = lastStats && lastStats.adc;
+  const vbat = (adc && adc.length >= 3) ? (adc[0] * 11 / 1000).toFixed(1) + ' V' : '—';
+  const items = [
+    ['转速', num(d && d.rpm, 0, 'r/min')],
+    ['车速', num(d && d.speed, 1, 'km/h')],
+    ['冷却液温度', num(d && d.coolant, 1, '°C')],
+    ['机油压力', num(d && d.oilPress, 0, 'kPa')],
+    ['机油温度', num(d && d.oilTemp, 1, '°C')],
+    ['燃油消耗率', num(d && d.fuelRate, 1, 'L/h')],
+    ['发动机小时', num(d && d.hours, 1, 'h')],
+    ['电瓶电压', vbat],
+  ];
+  let html = '';
+  for (let i = 0; i < items.length; i += 2) {
+    const a = items[i];
+    const b = items[i + 1];
+    html += '<tr><td class="df-name">' + esc(a[0]) + '</td><td class="df-val">' + esc(a[1]) + '</td>' +
+      (b ? '<td class="df-name">' + esc(b[0]) + '</td><td class="df-val">' + esc(b[1]) + '</td>'
+         : '<td></td><td></td>') + '</tr>';
+  }
+  if (html !== pane.flowSig) {
+    pane.flowSig = html;
+    pane.flowBody.innerHTML = html;
+  }
+  setText(pane.dtcInfo,
+    'UDS 已读 ' + dtcState.list.length + ' 条（19 02）· J1939 汇总 ' + faultState.length + ' 条（DM1/DM2）');
+  setText(pane.lastEl, (lastStats && lastStats.udsLast) ? lastStats.udsLast : '（还没发过 UDS 请求）');
+}
+
 // ---------------- 顶栏菜单 ----------------
 const MENUS = {
   new: [
@@ -2001,6 +2230,7 @@ const MENUS = {
     { label: 'CAN 报文视图', fn: () => openView('can') },
     { label: 'SAE J1939 视图', fn: () => openView('j1939') },
     { label: 'UDS 诊断视图', fn: () => openView('dtc') },
+    { label: '诊断功能（版本/读码/清码/数据流/动作测试/特殊功能）', fn: () => openView('diag') },
     { label: '数据流监控', fn: () => openView('dids') },
     { label: '故障汇总（DM1/DM2）', fn: () => openView('faults') },
     { sep: true },
@@ -2016,6 +2246,7 @@ const MENUS = {
   advance: [
     { label: '数据回放', fn: () => openView('device') },
     { label: 'UDS 诊断', fn: () => openView('dtc') },
+    { label: '诊断功能', fn: () => openView('diag') },
     { label: '数据流监控', fn: () => openView('dids') },
     { label: '故障汇总（DM1/DM2）', fn: () => openView('faults') },
     { label: 'J1939 DTC 监测', fn: () => openView('j1939') },

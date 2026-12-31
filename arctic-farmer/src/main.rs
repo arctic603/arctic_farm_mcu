@@ -273,6 +273,64 @@ struct DidItem {
     changed_at: u64,
 }
 
+/// 读版本信息要扫的标准 DID 列表（顺序即读取顺序，全部是 ISO 14229 附录 C 通用项）。
+const VERSION_DIDS: [u16; 9] = [
+    0xF187, // 备件号
+    0xF188, // ECU 软件号
+    0xF189, // 软件版本
+    0xF18A, // 系统供应商标识
+    0xF18B, // 生产日期
+    0xF190, // VIN
+    0xF191, // 硬件版本
+    0xF195, // 供应商软件版本
+    0xF199, // 编程日期
+];
+
+/// 版本信息扫描的运行时条目。
+struct VerItem {
+    did: u16,
+    value: Option<Vec<u8>>,
+    error: Option<String>,
+    at: u64,
+}
+
+/// 版本信息扫描条目的前端视图。
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct VerOut {
+    /// 数据标识符（如 `0xF190`）。
+    did: u16,
+    /// 常见 DID 名称（未知为空串）。
+    name: &'static str,
+    /// 读到的数据（hex，空格分隔，不含 DID 两字节）；没读到为 `None`。
+    value: Option<String>,
+    /// 可打印 ASCII 形式（不像文本时为空串）。
+    ascii: String,
+    /// 错误（NRC / 超时 / 未支持）；正常为 `None`。
+    error: Option<String>,
+    /// 最近一次读到（或失败）的时刻（ms，0 = 还没读过）。
+    at: u64,
+}
+
+/// 等待 J1939 清码的 ACK（59392）。
+struct DmClearWait {
+    /// 目标 ECU 的 SA。
+    sa: u8,
+    /// 请求清码的 PGN：DM11（0xFED3，清当前）或 DM3（0xFECC，清历史）。
+    pgn: u32,
+    /// 请求发出时刻（ms）。
+    at: u64,
+}
+
+/// J1939 请求 PGN 59904 的数据域：被请求的 PGN 小端 3 字节。
+fn j1939_req_payload(pgn: u32) -> [u8; 3] {
+    [
+        (pgn & 0xFF) as u8,
+        ((pgn >> 8) & 0xFF) as u8,
+        ((pgn >> 16) & 0xFF) as u8,
+    ]
+}
+
 /// 常见 DID 名称（ISO 14229 附录 C 的通用项；未知返回空串，不猜厂商私有）。
 fn did_name(did: u16) -> &'static str {
     match did {
@@ -445,6 +503,12 @@ struct PollOut {
     periodic: Vec<PeriodicOut>,
     /// DID 数据流监控列表。
     dids: Vec<DidOut>,
+    /// 版本信息扫描结果（固定 9 项，按 [`VERSION_DIDS`] 顺序）。
+    versions: Vec<VerOut>,
+    /// 版本信息扫描进行到第几项（`None` = 没在扫）。
+    ver_scan: Option<usize>,
+    /// 最近一次 UDS 应答摘要（给「诊断功能」页显示结果）。
+    uds_last: String,
     /// 本次 poll 的时刻（ms，与行时间、at/changedAt 同源）。
     now_ms: u64,
     /// 正在实时保存的 CSV 路径（空串 = 没在保存）。
@@ -514,6 +578,14 @@ struct Inner {
     dids: Vec<DidItem>,
     /// 当前正在轮询的 DID（`None` = 没在轮询）。用于把超时 / 负响应记到对应条目上。
     did_poll: Option<u16>,
+    /// 版本信息扫描：每项的值 / 错误（按 [`VERSION_DIDS`] 顺序）。
+    versions: Vec<VerItem>,
+    /// 版本信息扫描进行到第几项（`None` = 没在扫）。
+    ver_scan: Option<usize>,
+    /// 等待 J1939 清码的 ACK（59392）；`None` = 没在等。
+    dm_clear: Option<DmClearWait>,
+    /// 最近一次 UDS 应答摘要（给「诊断功能」页显示结果）。
+    uds_last: String,
     /// 实时保存（CSV，后台线程写盘）。
     rec: Option<Recorder>,
     /// 原始 SLIP 字节流录制（给文件回放用）。
@@ -554,6 +626,18 @@ impl Inner {
             next_periodic_id: 1,
             dids: Vec::new(),
             did_poll: None,
+            versions: VERSION_DIDS
+                .iter()
+                .map(|&did| VerItem {
+                    did,
+                    value: None,
+                    error: None,
+                    at: 0,
+                })
+                .collect(),
+            ver_scan: None,
+            dm_clear: None,
+            uds_last: String::new(),
             rec: None,
             raw_rec: None,
             keepalive_ms: 0,
@@ -618,6 +702,21 @@ impl Inner {
                 count: d.count,
                 changes: d.changes,
                 changed_at: d.changed_at,
+            })
+            .collect()
+    }
+
+    /// 版本信息扫描的前端视图。
+    fn versions_out(&self) -> Vec<VerOut> {
+        self.versions
+            .iter()
+            .map(|v| VerOut {
+                did: v.did,
+                name: did_name(v.did),
+                value: v.value.as_ref().map(|b| hex(b)),
+                ascii: v.value.as_ref().map(|b| ascii_of(b)).unwrap_or_default(),
+                error: v.error.clone(),
+                at: v.at,
             })
             .collect()
     }
@@ -816,6 +915,8 @@ fn connect(
     inner.tester.cancel();
     inner.pending_name = None;
     inner.did_poll = None;
+    inner.ver_scan = None;
+    inner.dm_clear = None;
     Ok(desc)
 }
 
@@ -831,6 +932,8 @@ fn disconnect(state: State<AppState>, dev_id: Option<u32>) -> Result<(), String>
         inner.active_dev = inner.devs.last().map(|d| d.id).unwrap_or(0);
         inner.tester.cancel();
         inner.pending_name = None;
+        inner.ver_scan = None;
+        inner.dm_clear = None;
     }
     Ok(())
 }
@@ -933,6 +1036,8 @@ fn poll(state: State<AppState>) -> PollOut {
             inner.active_dev = devs.last().map(|d| d.id).unwrap_or(0);
             inner.tester.cancel();
             inner.pending_name = None;
+            inner.ver_scan = None;
+            inner.dm_clear = None;
         }
     }
     inner.devs = devs;
@@ -1014,6 +1119,9 @@ fn poll(state: State<AppState>) -> PollOut {
         kline_baud: inner.kline_baud,
         periodic: inner.periodic_out(),
         dids: inner.dids_out(),
+        versions: inner.versions_out(),
+        ver_scan: inner.ver_scan,
+        uds_last: inner.uds_last.clone(),
         now_ms: t,
         recording: inner
             .rec
@@ -1183,6 +1291,165 @@ fn uds_raw(state: State<AppState>, data: String) -> Result<(), String> {
     let req = uds::Request::Raw { data: bytes };
     let now = inner.now_ms();
     inner.send_uds_request(&req, "原始请求", now)
+}
+
+/// 发一条指定的 UDS 请求（先查一键诊断 / 上一条事务是否占用，再登记等待）。
+fn send_uds_named(
+    state: &State<AppState>,
+    req: &uds::Request,
+    name: &'static str,
+) -> Result<(), String> {
+    let mut inner = state.inner.lock().unwrap();
+    if inner.check.as_ref().is_some_and(|c| c.running) {
+        return Err("一键诊断进行中，请等它跑完".to_string());
+    }
+    if inner.tester.is_busy() {
+        let what = inner.pending_name.unwrap_or("上一条 UDS 请求");
+        return Err(format!("「{what}」还在等待应答"));
+    }
+    let now = inner.now_ms();
+    inner.send_uds_request(req, name, now)
+}
+
+/// 读版本信息：按 [`VERSION_DIDS`] 依次发 `0x22` 读 DID，结果在 `poll` 的 `versions`。
+///
+/// 与 DID 轮询 / 一键诊断互斥（同一时刻只有一条 UDS 事务在等应答）；
+/// 不支持的项（负响应 / 超时）记录后自动跳过，继续读下一项。
+#[tauri::command]
+fn read_versions(state: State<AppState>) -> Result<(), String> {
+    let mut inner = state.inner.lock().unwrap();
+    if inner.check.as_ref().is_some_and(|c| c.running) {
+        return Err("一键诊断进行中，请等它跑完".to_string());
+    }
+    if inner.tester.is_busy() {
+        let what = inner.pending_name.unwrap_or("上一条 UDS 请求");
+        return Err(format!("「{what}」还在等待应答"));
+    }
+    if inner.devs.is_empty() {
+        return Err("未连接".to_string());
+    }
+    if inner.active_replay() {
+        return Err("回放模式不能发送命令".to_string());
+    }
+    for v in inner.versions.iter_mut() {
+        v.value = None;
+        v.error = None;
+        v.at = 0;
+    }
+    inner.ver_scan = Some(0);
+    Ok(())
+}
+
+/// 动作测试：`0x2F` 按 DID 控制输入输出。
+///
+/// `option` 见 [`uds::io_control`]：`0` 交还 ECU / `1` 恢复默认 / `2` 冻结当前 /
+/// `3` 短期调整（`data` 填目标值字节，必填）。`data` 为十六进制串（可带空格）。
+#[tauri::command]
+fn io_control(state: State<AppState>, did: u16, option: u8, data: String) -> Result<(), String> {
+    if option > uds::io_control::SHORT_TERM_ADJUSTMENT {
+        return Err(format!(
+            "控制参数只能是 00~03（当前 {option:#04X}）：00 交还控制 / 01 恢复默认 / 02 冻结当前 / 03 短期调整"
+        ));
+    }
+    let bytes = parse_hex(&data)?;
+    if option == uds::io_control::SHORT_TERM_ADJUSTMENT && bytes.is_empty() {
+        return Err("短期调整（03）必须在「控制状态」里填目标值字节".to_string());
+    }
+    if bytes.len() > 4_000 {
+        return Err("控制状态过长（ISO-TP 单次最多 4095 字节）".to_string());
+    }
+    let req = uds::Request::IoControl {
+        did,
+        option,
+        state: bytes,
+    };
+    send_uds_named(&state, &req, "动作测试")
+}
+
+/// 特殊功能：`0x31` 例程控制（启动 / 停止 / 查询结果）。
+///
+/// `sub` 见 [`uds::routine`]：`1` 启动 / `2` 停止 / `3` 查结果；
+/// `rid` 是例程标识；`data` 为例程输入数据（十六进制，可空，内容由 ECU 规格定义）。
+#[tauri::command]
+fn routine_control(state: State<AppState>, sub: u8, rid: u16, data: String) -> Result<(), String> {
+    if sub != uds::routine::START
+        && sub != uds::routine::STOP
+        && sub != uds::routine::REQUEST_RESULTS
+    {
+        return Err(format!(
+            "例程子功能只能是 01 启动 / 02 停止 / 03 查结果（当前 {sub:#04X}）"
+        ));
+    }
+    let bytes = parse_hex(&data)?;
+    if bytes.len() > 4_000 {
+        return Err("例程数据过长（ISO-TP 单次最多 4095 字节）".to_string());
+    }
+    let req = uds::Request::RoutineControl {
+        kind: sub,
+        rid,
+        data: bytes,
+    };
+    send_uds_named(&state, &req, "特殊功能")
+}
+
+/// J1939 清故障码：发 PGN 59904（请求）让目标 ECU 执行 DM11（清当前）/ DM3（清历史）。
+///
+/// J1939 清码不是直接发 DM11 帧，而是发「请求」PGN 59904，数据域 3 字节小端
+/// 填 65235（DM11）或 65228（DM3）；ECU 执行完回 PGN 59392 ACK / NACK。
+/// `sa` 填具体 ECU 地址才会收到 ACK（失败时才有 NACK）；`sa = 255` 是全局请求。
+/// `own_sa` 是本机源地址，缺省 249（0xF9，诊断工具常用地址）。
+#[tauri::command]
+fn j1939_clear(
+    state: State<AppState>,
+    sa: u8,
+    historical: bool,
+    own_sa: Option<u8>,
+) -> Result<(), String> {
+    let mut inner = state.inner.lock().unwrap();
+    if inner.devs.is_empty() {
+        return Err("未连接".to_string());
+    }
+    if inner.active_replay() {
+        return Err("回放模式不能发送命令".to_string());
+    }
+    if sa == 0 || sa == 254 {
+        return Err("目标 SA 不能是 0（空地址）或 254（不声明地址）".to_string());
+    }
+    let me = own_sa.unwrap_or(0xF9);
+    if me == 0 || me >= 254 {
+        return Err("本机源地址 SA 需在 1~253 之间（默认 249 / 0xF9）".to_string());
+    }
+    if sa == me {
+        return Err("目标 SA 与本机源地址相同，换个源地址".to_string());
+    }
+    let target_pgn: u32 = if historical { 0x00_FECC } else { 0x00_FED3 };
+    let p = j1939_req_payload(target_pgn);
+    let id = j1939::build_ext_id(6, j1939::PGN_REQUEST, me, Some(sa));
+    let frame = CanFrame {
+        id,
+        dlc: 3,
+        data: [p[0], p[1], p[2], 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
+        extended: true,
+        rtr: false,
+    };
+    let cmd = Command::SendCan {
+        bus: Bus::Can1,
+        frame,
+    };
+    inner.send_command(&cmd)?;
+    let now = inner.now_ms();
+    if sa == 255 {
+        inner.dm_clear = None;
+        inner.uds_last =
+            format!("J1939 清码请求已广播（PGN {target_pgn:#08X}）—— 全局请求不保证 ACK");
+    } else {
+        inner.dm_clear = Some(DmClearWait {
+            sa,
+            pgn: target_pgn,
+            at: now,
+        });
+    }
+    Ok(())
 }
 
 /// 添加一条周期发送。`count < 0` 表示一直发；最小周期 20 ms（轮询粒度）。
@@ -1461,6 +1728,8 @@ fn select_device(state: State<AppState>, dev_id: u32) -> Result<(), String> {
     inner.tester.cancel();
     inner.pending_name = None;
     inner.did_poll = None;
+    inner.ver_scan = None;
+    inner.dm_clear = None;
     Ok(())
 }
 
@@ -1635,6 +1904,8 @@ fn checkup_start(state: State<AppState>) -> Result<(), String> {
             detail: String::new(),
         })
         .collect();
+    // 一键诊断独占 UDS 事务：中止未扫完的版本信息扫描（已读到的项保留）
+    inner.ver_scan = None;
     inner.check = Some(CheckOut {
         running: true,
         step: 0,
@@ -1759,6 +2030,33 @@ fn drive_check(inner: &mut Inner, t: u64, rows: &mut Vec<Row>) {
                 item.next_due_ms = t + item.interval_ms as u64;
             }
         }
+        // 版本信息扫描：当前项记超时，推进到下一项
+        if what == "读版本信息" {
+            if let Some(idx) = inner.ver_scan {
+                if let Some(item) = inner.versions.get_mut(idx) {
+                    item.error = Some(why.clone());
+                    item.at = t;
+                }
+                inner.ver_scan = if idx + 1 < VERSION_DIDS.len() {
+                    Some(idx + 1)
+                } else {
+                    None
+                };
+            }
+        }
+        inner.uds_last = format!("{what}：超时（{why}）");
+    }
+
+    // 1.05) J1939 清码 ACK 等待超时：1.5 s 内没收到 59392 就提示
+    if let Some((sa, at)) = inner.dm_clear.as_ref().map(|w| (w.sa, w.at)) {
+        if t.saturating_sub(at) > 1_500 {
+            inner.dm_clear = None;
+            rows.push(Row::text(
+                t,
+                "warn",
+                format!("J1939 清码未收到 ACK（SA 0x{sa:02X}）—— 目标地址不对或该 ECU 不支持清码"),
+            ));
+        }
     }
 
     // 1.1) 时序告警（P2 / P2*）：只提示，不终止等待
@@ -1809,6 +2107,7 @@ fn drive_check(inner: &mut Inner, t: u64, rows: &mut Vec<Row>) {
         && !check_running
         && !inner.tester.is_busy()
         && inner.did_poll.is_none()
+        && inner.ver_scan.is_none()
         && !inner.devs.is_empty()
         && !inner.active_replay()
     {
@@ -1820,10 +2119,11 @@ fn drive_check(inner: &mut Inner, t: u64, rows: &mut Vec<Row>) {
         }
     }
 
-    // 1.8) DID 数据流轮询：空闲、连着线、没在跑一键诊断时，到期就读一条。
+    // 1.8) DID 数据流轮询：空闲、连着线、没在跑一键诊断 / 版本扫描时，到期就读一条。
     if !check_running
         && !inner.tester.is_busy()
         && inner.did_poll.is_none()
+        && inner.ver_scan.is_none()
         && !inner.devs.is_empty()
         && !inner.active_replay()
     {
@@ -1838,6 +2138,36 @@ fn drive_check(inner: &mut Inner, t: u64, rows: &mut Vec<Row>) {
                     }
                     rows.push(Row::text(t, "err", format!("DID 轮询发送失败：{e}")));
                 }
+            }
+        }
+    }
+
+    // 1.9) 版本信息扫描：按 VERSION_DIDS 依次读，空闲时发下一项（与 DID 轮询互斥）。
+    if !check_running
+        && !inner.tester.is_busy()
+        && inner.did_poll.is_none()
+        && inner.ver_scan.is_some()
+        && !inner.devs.is_empty()
+        && !inner.active_replay()
+    {
+        if let Some(idx) = inner.ver_scan {
+            match VERSION_DIDS.get(idx).copied() {
+                Some(did) => {
+                    let req = uds::Request::ReadDataById { did };
+                    if let Err(e) = inner.send_uds_request(&req, "读版本信息", t) {
+                        if let Some(item) = inner.versions.get_mut(idx) {
+                            item.error = Some(e.clone());
+                            item.at = t;
+                        }
+                        rows.push(Row::text(t, "err", format!("读版本信息发送失败：{e}")));
+                        inner.ver_scan = if idx + 1 < VERSION_DIDS.len() {
+                            Some(idx + 1)
+                        } else {
+                            None
+                        };
+                    }
+                }
+                None => inner.ver_scan = None,
             }
         }
     }
@@ -2015,6 +2345,42 @@ fn push_event(inner: &mut Inner, ev: Event, t: u64, rows: &mut Vec<Row>) {
             inner.rx += 1;
             let raw_id = j1939::build_ext_id(id.priority, id.pgn, id.sa, id.da);
             let mut note = pgn_name.unwrap_or("J1939").to_string();
+            // J1939 清码应答：目标 ECU 回的 ACK（59392）。
+            // 数据布局：字节1 控制字节（0=ACK / 1=NACK / 2=拒绝访问 / 3=无法响应），
+            // 字节2..4 被应答的 PGN（小端 24 位），字节5 被应答的源地址。
+            if id.pgn == 0x00_E800 && data.len() >= 4 {
+                let acked_pgn =
+                    (data[1] as u32) | ((data[2] as u32) << 8) | ((data[3] as u32) << 16);
+                let waiting = inner
+                    .dm_clear
+                    .as_ref()
+                    .map(|w| (w.sa, w.pgn))
+                    .filter(|&(sa, pgn)| id.sa == sa && pgn == acked_pgn);
+                if waiting.is_some() {
+                    let ctrl = data[0];
+                    let msg: (&'static str, String) = match ctrl {
+                        0 => ("ok", format!("J1939 清码成功（SA 0x{:02X} ACK）", id.sa)),
+                        1 => (
+                            "err",
+                            format!("J1939 清码被拒绝（SA 0x{:02X} NACK）", id.sa),
+                        ),
+                        2 => (
+                            "err",
+                            format!("J1939 清码被拒绝：ECU 拒绝访问（SA 0x{:02X}）", id.sa),
+                        ),
+                        _ => (
+                            "warn",
+                            format!(
+                                "J1939 清码应答异常：控制字节 0x{ctrl:02X}（SA 0x{:02X}）",
+                                id.sa
+                            ),
+                        ),
+                    };
+                    inner.dm_clear = None;
+                    inner.uds_last = msg.1.clone();
+                    rows.push(Row::text(t, msg.0, msg.1));
+                }
+            }
             if id.pgn == 0x00_FECA || id.pgn == 0x00_FECB {
                 if let Some(sum) = dm_summary(&data) {
                     note = sum;
@@ -2122,6 +2488,32 @@ fn push_event(inner: &mut Inner, ev: Event, t: u64, rows: &mut Vec<Row>) {
                             } else {
                                 note = format!("DID {did:#06X}: {}", hex(&body[2..]));
                             }
+                        } else if sid == 0x6F && body.len() >= 3 {
+                            // 0x2F 动作测试正响应：DID(2) + 控制参数(1) + 状态（可选）
+                            let did = u16::from_be_bytes([body[0], body[1]]);
+                            let opt = body[2];
+                            let rest = &body[3..];
+                            note = if rest.is_empty() {
+                                format!("动作测试正响应 DID {did:#06X} · 控制参数 {opt:#04X}")
+                            } else {
+                                format!(
+                                    "动作测试正响应 DID {did:#06X} · 控制参数 {opt:#04X} · 状态 {}",
+                                    hex(rest)
+                                )
+                            };
+                        } else if sid == 0x71 && body.len() >= 3 {
+                            // 0x31 例程控制正响应：子功能(1) + RID(2) + 例程状态/数据（可选）
+                            let sub = body[0];
+                            let rid = u16::from_be_bytes([body[1], body[2]]);
+                            let rest = &body[3..];
+                            note = if rest.is_empty() {
+                                format!("例程正响应 RID {rid:#06X} · 子功能 {sub:#04X}")
+                            } else {
+                                format!(
+                                    "例程正响应 RID {rid:#06X} · 子功能 {sub:#04X} · 数据 {}",
+                                    hex(rest)
+                                )
+                            };
                         } else {
                             note = format!(
                                 "UDS 正响应 {sid:#04X} {}（{} 字节）",
@@ -2146,6 +2538,8 @@ fn push_event(inner: &mut Inner, ev: Event, t: u64, rows: &mut Vec<Row>) {
                     note = format!("{note} · ECU 响应挂起 0x78，继续等待");
                 }
                 Some(Await::Answer(ans)) => {
+                    let what = inner.pending_name.unwrap_or("UDS 请求");
+                    let was_ver = what == "读版本信息";
                     inner.pending_name = None;
                     let detail = match &ans {
                         Answer::Positive { sid, data: body } => {
@@ -2160,6 +2554,16 @@ fn push_event(inner: &mut Inner, ev: Event, t: u64, rows: &mut Vec<Row>) {
                                 } else {
                                     format!("DID {did:#06X}")
                                 }
+                            } else if *sid == 0x6F && body.len() >= 3 {
+                                format!(
+                                    "动作测试 DID {:#06X} 已接受",
+                                    u16::from_be_bytes([body[0], body[1]])
+                                )
+                            } else if *sid == 0x71 && body.len() >= 3 {
+                                format!(
+                                    "例程 {:#06X} 已响应",
+                                    u16::from_be_bytes([body[1], body[2]])
+                                )
                             } else {
                                 format!("{} 正响应", uds::sid_text(*sid))
                             }
@@ -2186,6 +2590,39 @@ fn push_event(inner: &mut Inner, ev: Event, t: u64, rows: &mut Vec<Row>) {
                                 };
                                 c.vin = vin;
                             }
+                        }
+                    }
+                    inner.uds_last = format!("{what}：{detail}");
+                    // 版本信息扫描记账：0x62 取值，负响应记 NRC，然后推进到下一项
+                    if was_ver {
+                        if let Some(idx) = inner.ver_scan {
+                            if let Some(item) = inner.versions.get_mut(idx) {
+                                match &ans {
+                                    Answer::Positive { sid, data: body }
+                                        if *sid == 0x62 && body.len() >= 2 =>
+                                    {
+                                        let did = u16::from_be_bytes([body[0], body[1]]);
+                                        if did == item.did {
+                                            item.value = Some(body[2..].to_vec());
+                                            item.error = None;
+                                        } else {
+                                            item.error =
+                                                Some(format!("应答 DID {did:#06X} 不匹配"));
+                                        }
+                                    }
+                                    Answer::Negative { nrc, .. } => {
+                                        item.error =
+                                            Some(format!("NRC {nrc:#04X} {}", uds::nrc_text(*nrc)));
+                                    }
+                                    _ => item.error = Some("应答异常".to_string()),
+                                }
+                                item.at = t;
+                            }
+                            inner.ver_scan = if idx + 1 < VERSION_DIDS.len() {
+                                Some(idx + 1)
+                            } else {
+                                None
+                            };
                         }
                     }
                     // DID 数据流监控记账（轮询来的；手动读同一个 DID 也会更新）
@@ -2423,6 +2860,10 @@ fn main() {
             reset,
             uds_request,
             uds_raw,
+            read_versions,
+            io_control,
+            routine_control,
+            j1939_clear,
             checkup_start,
             periodic_add,
             periodic_toggle,
@@ -2572,5 +3013,58 @@ mod tests {
             uds_request_from("security_seed", 0).unwrap().0.encode(),
             vec![0x27, 0x01]
         );
+    }
+
+    #[test]
+    fn version_dids_are_all_standard_and_named() {
+        assert_eq!(VERSION_DIDS.len(), 9);
+        for did in VERSION_DIDS {
+            assert!(!did_name(did).is_empty(), "DID {did:#06X} 缺名称");
+        }
+        // 初始 9 项全空：没读过的 DID 不会显示成「读到 0 字节」
+        let inner = Inner::new();
+        assert_eq!(inner.versions.len(), VERSION_DIDS.len());
+        assert!(inner.versions.iter().all(|v| v.value.is_none()));
+        assert!(inner.ver_scan.is_none());
+    }
+
+    #[test]
+    fn j1939_clear_request_payload_and_id() {
+        // PGN 59904 请求的数据域：被请求 PGN 小端 3 字节
+        assert_eq!(j1939_req_payload(0x00_FED3), [0xD3, 0xFE, 0x00]);
+        assert_eq!(j1939_req_payload(0x00_FECC), [0xCC, 0xFE, 0x00]);
+        // ID 形状 0x18EA<DA><SA>
+        let id = j1939::build_ext_id(6, j1939::PGN_REQUEST, 0xF9, Some(0x00));
+        assert_eq!(id, 0x18EA_00F9);
+        let global = j1939::build_ext_id(6, j1939::PGN_REQUEST, 0xF9, Some(0xFF));
+        assert_eq!(global, 0x18EA_FFF9);
+    }
+
+    #[test]
+    fn j1939_clear_ack_is_matched_and_reported() {
+        let mut inner = Inner::new();
+        inner.dm_clear = Some(DmClearWait {
+            sa: 0x00,
+            pgn: 0x00_FED3,
+            at: 100,
+        });
+        let mut rows = Vec::new();
+        // ACK：控制字节 0 + 被应答 PGN 65235（小端 D3 FE 00）+ 源地址 F9
+        let ev = Event::J1939 {
+            id: j1939::IdInfo {
+                priority: 6,
+                pgn: 0x00_E800,
+                sa: 0x00,
+                da: Some(0xF9),
+                pdu_format: 0xE8,
+                ps: 0xF9,
+            },
+            pgn_name: Some("ACK 应答"),
+            data: vec![0x00, 0xD3, 0xFE, 0x00, 0xF9, 0xFF, 0xFF, 0xFF],
+        };
+        push_event(&mut inner, ev, 200, &mut rows);
+        assert!(inner.dm_clear.is_none());
+        assert!(inner.uds_last.contains("清码成功"));
+        assert!(rows.iter().any(|r| r.kind == "ok"));
     }
 }

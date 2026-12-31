@@ -92,23 +92,30 @@
 
 ---
 
-## D. 安卓 APP 诊断功能（2026-12-31 新增：用户端也要能做诊断）
+## D. 诊断六项基本功能（2026-12-31：PC 端已做，安卓端暂缓）
 
-> 路线：UDS / ISO-TP 事务层按 §C1 的约定，用 **Rust `vci-bridge` + UniFFI** 共享给 Android（不在 Kotlin 里再写一套）；
-> J1939 侧（DM1/DM2 / 清码 / 数据流）可用现有 Kotlin 子集 + `TX_CAN_FRAME`。
-> 入口：底部导航加第 4 个页签「诊断」，里面 6 个功能。
+> 用户明确「先不做安卓，这几项先在 PC 上实现」。
+> PC 入口：顶部「新建视图 → 诊断功能」（`diag` 视图），6 个卡片一一对应。
+> 安卓将来仍按 §C1 的约定走 **Rust `vci-bridge` + UniFFI**，不在 Kotlin 里另写一套。
+
+**PC 端（`arctic-farmer`）已完成：**
+
+- [x] **读版本信息**：`read_versions` 按 F187 / F188 / F189 / F18A / F18B / F190 / F191 / F195 / F199 依次 `0x22` 读，结果表（值 hex / 文本 / NRC / 超时）进 `poll.versions`，扫描进度 `poll.verScan`
+- [x] **读故障码**：UDS `19 02`（UDS 诊断视图 + 诊断功能页按钮）；J1939 DM1（当前）/ DM2（历史）自动累计到故障汇总；诊断功能页显示两边条数
+- [x] **清故障码**：UDS `10 03` → `14 FF FF FF`；J1939 `j1939_clear` 发 **PGN 59904 请求** DM11（65235，清当前）/ DM3（65228，清历史）给具体 SA，等 59392 ACK/NACK（1.5 s 超时提示）
+  - ✅ 已核实（2026-12-31）：清码不是直接发 DM11，而是发「请求」59904（数据域 3 字节小端 `D3 FE 00` / `CC FE 00`）；`HOST_PROTOCOL.md` 与 `pgn_db` 里旧的「58112 = DM11」写法已改
+- [x] **读数据流**：J1939 实时信号（诊断功能页表格，含电瓶电压）+ UDS DID 周期轮询（数据流视图）
+- [x] **动作测试**：`io_control` → `0x2F` DID + 控制参数（00 交还 / 01 恢复默认 / 02 冻结 / 03 短期调整）+ 控制状态字节；正响应 `6F` 解析
+- [x] **特殊功能**：`routine_control` → `0x31` 子功能 01 启动 / 02 停止 / 03 查结果 + RID + 例程数据；正响应 `71` 解析
+- 结果查看：诊断功能页「最近应答」（`poll.udsLast`）+ ISO-TP 行 note
+
+**安卓端（暂缓，D0–D7 保留待办）：**
 
 - [ ] **D0 基础设施**：新建 `vci-uniffi` crate（cdylib，UniFFI 导出 `Session::feed/build_command` + `Tester` 事务 + `Event/AckOutcome`）；
   需要 `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`、`cargo-ndk`、`uniffi-bindgen`；
   Gradle 加 native 构建任务产出 `.so` 并接入生成的 Kotlin 绑定（NDK：`D:\android-ndk-r25c`）
 - [ ] **D1 诊断页签**：底部导航改成 仪表 / 故障 / 诊断 / 连接；诊断页 6 个入口卡片
-- [ ] **D2 读版本信息**：UDS `0x22` 读 DID（F190 VIN、F189 软件版本、F187 备件号、F191 硬件版本，未知 DID 不猜）；另显示本机连接/链路信息
-- [ ] **D3 读故障码**：当前故障（J1939 DM1 + UDS `0x19 02`）、历史故障（DM2 / `0x19 0A`），带「重新读取」
-- [ ] **D4 清故障码**：确认弹窗 →（J1939）DM11 PGN `65235` 发给具体 SA 等 `59392` ACK；（UDS）`10 03` → `14 FF FF FF` → `10 01`；结果人话提示
-  - ⚠️ 先核实：`HOST_PROTOCOL.md` 写的清码 PGN `58112` 与 `J1939_PROTOCOL.md` 的 DM11 `65235` 冲突（`vci-bridge::lib.rs` pgn_db 也写 `0xE300`）
-- [ ] **D5 读数据流**：J1939 7 项（现有）+ UDS DID 轮询（`0x22` 周期读：项目 / 值 / 单位 / 变化），可勾选显示项
-- [ ] **D6 动作测试**：UDS `0x2F` InputOutputControlByIdentifier（DID + 控制参数 + 值），预设 + 手输，执行前确认、超时处理
-- [ ] **D7 特殊功能**：UDS `0x31` RoutineControl（RID + 01 启动 / 02 停止 / 03 查结果），如 DPF 再生等，按 ECU 规格预置 + 手输
+- [ ] **D2–D7 六项功能**：按 PC 端同口径移植（读版本 / 读故障码 / 清故障码 / 读数据流 / 动作测试 `0x2F` / 特殊功能 `0x31`），UDS 事务走 UniFFI，J1939 清码复用 `TX_CAN_FRAME`
 
 ---
 
