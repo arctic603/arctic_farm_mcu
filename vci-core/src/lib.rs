@@ -1,11 +1,11 @@
 //! # vci-core
 //!
-//! Arctic603 V1.3 采集板的**协议核心**，与硬件平台无关，`no_std`，零外部依赖。
+//! Arctic603 V1.4 采集板的**协议核心**，与硬件平台无关，`no_std`，零外部依赖。
 //!
 //! 这一层只做两件事：
 //!
-//! 1. **总线侧**：把 CAN / J1708 / K 线的原始字节还原成有意义的帧
-//!    （[`can`]、[`j1939`]、[`j1708`]、[`kline`]）。
+//! 1. **总线侧**：把 CAN / K 线的原始字节还原成有意义的帧
+//!    （[`can`]、[`j1939`]、[`isotp`]、[`kline`]）。
 //! 2. **链路侧**：把帧打包成 MCU → ESP32 → 上位机的字节流
 //!    （[`slip`] 成帧 + [`link`] 应用帧 + CRC）。
 //!
@@ -16,11 +16,11 @@
 //!
 //! ```text
 //! CAN1/CAN2 ─► can::CanFrame ─┐
-//! J1708      ─► j1708 帧      ├─► link::build ─► slip::encode ─► USART2 ─► ESP32
-//! K 线       ─► kline 帧      │                                        │
-//! ADC        ─► adc 快照      ┘                                   (WiFi / BLE)
-//!                                                                     ▼
-//!                                                            vci-host 解码
+//! K 线       ─► kline 帧      ├─► link::build ─► slip::encode ─► USART2 ─► ESP32
+//! ADC        ─► adc 快照      ┘                                    │
+//!                                                             (WiFi / BLE)
+//!                                                                 ▼
+//!                                                          上位机解码
 //! ```
 //!
 //! ## 与板子的对应关系
@@ -36,7 +36,8 @@ extern crate std;
 
 pub mod adc;
 pub mod can;
-pub mod j1708;
+pub mod dm;
+pub mod isotp;
 pub mod j1939;
 pub mod kline;
 pub mod link;
@@ -47,10 +48,10 @@ pub const VERSION: &str = "0.1.0";
 
 /// 板卡标识。
 ///
-/// 目前**没有**编进任何上行帧——[`link::Status`] 的 27 字节里没有板卡名字段，
+/// 目前**没有**编进任何上行帧——[`link::Status`] 的 23 字节里没有板卡名字段，
 /// 上位机区分设备靠的是串口号 / 各台设备自己的配置。
 /// 留这个常量是为了以后加"设备信息"帧（`link::msg` 里还没分配）时直接用。
-pub const BOARD_NAME: &str = "Arctic603-V1.3";
+pub const BOARD_NAME: &str = "Arctic603-V1.4";
 
 /// MCU 型号，仅用于自报。
 pub const MCU_NAME: &str = "STM32F105RCT6";

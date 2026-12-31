@@ -1,8 +1,12 @@
 //! ADC 通道定义与电压换算。
 //!
-//! 板子上有 10 路模拟量，其中 8 路经过电阻分压（用来量总线电压），
-//! 2 路是表笔直通。**分压比必须和硬件一致**，否则量出来的电压全错。
-//! 数据来源：`docs/PROTOCOLS.md` §5，逐条对着 KiCad 网表核过。
+//! Arctic603 **V1.4** 上只剩 3 路模拟量：1 路电池电压（100k/10k 分压）
+//! + 2 路表笔直通。早期版本的 8 路总线电压分压（CAN1 / CAN2 / K 线等）
+//! 已随对应引脚在 V1.4 原理图上标为 `unconnected` 一起取消，
+//! 固件也不再上报这些悬空引脚的随机噪声。
+//!
+//! **分压比必须和硬件一致**，否则量出来的电压全错。
+//! 数据来源：`hardware/` 下的 `Arctic603.kicad_sch` 网表，逐条核过。
 //!
 //! ## 换算公式
 //!
@@ -16,7 +20,6 @@
 //! | 分压 | `num` | `den` | 满量程 |
 //! |------|-------|-------|--------|
 //! | 100k / 10k | 110 | 10 | 36.3 V |
-//! | 100k / 33k | 133 | 33 | 13.3 V |
 //! | 直通       | 1   | 1  | 3.3 V |
 //!
 //! ## 精度说明
@@ -64,78 +67,18 @@ impl ChannelDef {
     }
 }
 
-/// 通道数量。
-pub const CHANNEL_COUNT: usize = 10;
+/// 通道数量（V1.4 硬件实际有效路数）。
+pub const CHANNEL_COUNT: usize = 3;
 
-/// 10 路模拟通道，顺序就是固件采样顺序，也是上行帧里的顺序。
+/// V1.4 的 3 路模拟通道，顺序就是固件采样顺序，也是上行帧里的顺序。
+///
+/// 顺序不能随便调：上位机按**索引**取通道名和分压比，
+/// 帧里只有裸的 `u16` 毫伏值，没有通道号。改顺序等于改协议。
 pub const CHANNELS: [ChannelDef; CHANNEL_COUNT] = [
     ChannelDef {
         name: "ADC_VBAT",
         pin: "PA0",
         channel: 0,
-        num: 110,
-        den: 10,
-        full_scale_mv: 36_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_CANH",
-        pin: "PA4",
-        channel: 4,
-        num: 133,
-        den: 33,
-        full_scale_mv: 13_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_CANL",
-        pin: "PA5",
-        channel: 5,
-        num: 133,
-        den: 33,
-        full_scale_mv: 13_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_J1708P",
-        pin: "PA6",
-        channel: 6,
-        num: 133,
-        den: 33,
-        full_scale_mv: 13_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_J1708N",
-        pin: "PA7",
-        channel: 7,
-        num: 133,
-        den: 33,
-        full_scale_mv: 13_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_CEXH",
-        pin: "PB0",
-        channel: 8,
-        num: 133,
-        den: 33,
-        full_scale_mv: 13_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_CEXL",
-        pin: "PB1",
-        channel: 9,
-        num: 133,
-        den: 33,
-        full_scale_mv: 13_300,
-        unit: "V",
-    },
-    ChannelDef {
-        name: "ADC_KLINE",
-        pin: "PC2",
-        channel: 12,
         num: 110,
         den: 10,
         full_scale_mv: 36_300,
@@ -201,14 +144,17 @@ mod tests {
 
     #[test]
     fn channel_table_matches_hardware() {
-        assert_eq!(CHANNEL_COUNT, 10);
+        // V1.4：只剩电池电压 + 两路表笔，其余 7 路在原理图上是 unconnected。
+        assert_eq!(CHANNEL_COUNT, 3);
         assert_eq!(CHANNELS[0].name, "ADC_VBAT");
         assert_eq!(CHANNELS[0].pin, "PA0");
         assert_eq!(CHANNELS[0].channel, 0);
-        assert_eq!(CHANNELS[7].pin, "PC2");
-        assert_eq!(CHANNELS[7].channel, 12);
-        assert_eq!(CHANNELS[8].name, "PROBE_CH1");
-        assert_eq!(CHANNELS[9].pin, "PC1");
+        assert_eq!(CHANNELS[1].name, "PROBE_CH1");
+        assert_eq!(CHANNELS[1].pin, "PC0");
+        assert_eq!(CHANNELS[1].channel, 10);
+        assert_eq!(CHANNELS[2].name, "PROBE_CH2");
+        assert_eq!(CHANNELS[2].pin, "PC1");
+        assert_eq!(CHANNELS[2].channel, 11);
     }
 
     #[test]
@@ -239,19 +185,12 @@ mod tests {
     }
 
     #[test]
-    fn can_high_at_3v3() {
-        // CANH 3.3V 经 133:33 → 0.818V → 码值约 1017
-        let def = &CHANNELS[1];
-        let raw = (3_300u32 * 33 / 133 * ADC_FULL_SCALE / VDDA_NOMINAL_MV) as u16;
-        let mv = raw_to_mv(raw, def, VDDA_NOMINAL_MV);
-        assert!((mv as i64 - 3_300).abs() <= 40, "算出来 {} mV", mv);
-    }
-
-    #[test]
     fn probe_is_direct() {
-        let def = &CHANNELS[8];
-        assert!(def.is_direct());
-        assert_eq!(raw_to_mv(2048, def, VDDA_NOMINAL_MV), 1650);
+        // 两路表笔都是 1:1 直通
+        for def in CHANNELS.iter().skip(1) {
+            assert!(def.is_direct(), "{} 应该是直通", def.name);
+            assert_eq!(raw_to_mv(2048, def, VDDA_NOMINAL_MV), 1650);
+        }
     }
 
     #[test]

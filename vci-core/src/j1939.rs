@@ -23,11 +23,16 @@
 //! J1939 单帧最多 8 字节，长报文（比如 DM1 之外的大块数据）要拆包：
 //!
 //! 1. 先发 TP.CM（PGN `0xEC00`），控制字节 `0x20`（BAM）或 `0x10`（RTS）
-//! 2. 再连续发 TP.DT（PGN `0xEB00`），首字节是 1..=127 的包序号
+//! 2. 再连续发 TP.DT（PGN `0xEB00`），首字节是 1..=255 的包序号
 //! 3. 收齐 `len` 字节后交给应用层
 //!
-//! 本模块实现的是**接收侧**（RTS/BAM 都收），因为采集板只听不发。
-//! 发送侧（CTS / EOMACK 应答）留到需要主动请求 ECU 时再加。
+//! 序号上限是 255 而不是 127：J1939-21 §5.10.1.1 规定 TP.DT 用满
+//! `u8` 范围，255 包 × 7 字节 = 1785 字节，就是 [`TP_MAX_LEN`] 的来历。
+//! 写成 127 会让 889 字节以上的报文在第 128 包被当成跳号而 abort。
+//!
+//! 本模块实现的是**接收侧**（RTS/BAM 都收）。
+//! 发送侧的握手应答（收到 RTS 后回 CTS）留到需要主动请求 ECU 时再加，
+//! 目前主动发送走的是 [`crate::bus`] 的单帧通路，不经过 TP。
 
 /// 传输层控制报文 PGN（TP.CM）。
 pub const PGN_TP_CM: u32 = 0x00_EC00;
@@ -42,19 +47,44 @@ pub const ADDRESS_GLOBAL: u8 = 0xFF;
 /// 空地址（尚未声明）。
 pub const ADDRESS_NULL: u8 = 0xFE;
 
-/// TP.CM 控制字节：请求发送。
+/// TP.CM 控制字节：请求发送（RTS）。
+///
+/// 值取自 J1939-21 §5.10.3.1：控制字节 = 16。
 pub const TP_CM_RTS: u8 = 0x10;
-/// TP.CM 控制字节：清除发送（接收方同意收）。
-pub const TP_CM_CTS: u8 = 0x1C;
-/// TP.CM 控制字节：结束确认。
-pub const TP_CM_END_ACK: u8 = 0x1B;
+/// TP.CM 控制字节：清除发送（CTS，接收方同意收）。
+///
+/// 值取自 J1939-21 §5.10.3.2：控制字节 = 17。
+/// ⚠️ 不是 0x1C——那不在标准定义里，收到真 CTS 会掉进"忽略"分支。
+pub const TP_CM_CTS: u8 = 0x11;
+/// TP.CM 控制字节：结束确认（EndOfMsgAck）。
+///
+/// 值取自 J1939-21 §5.10.3.3：控制字节 = 19。
+pub const TP_CM_END_ACK: u8 = 0x13;
 /// TP.CM 控制字节：广播公告（BAM，无需握手）。
+///
+/// 值取自 J1939-21 §5.10.3.5：控制字节 = 32。
 pub const TP_CM_BAM: u8 = 0x20;
-/// TP.CM 控制字节：中止。
-pub const TP_CM_ABORT: u8 = 0x19;
+/// TP.CM 控制字节：中止（Abort）。
+///
+/// 值取自 J1939-21 §5.10.3.4：控制字节 = 255。
+/// ⚠️ 不是 0x19——写错的话收到对端的 Abort 不会中止会话。
+pub const TP_CM_ABORT: u8 = 0xFF;
 
 /// J1939 传输层单次会话的最大数据长度（规范上限）。
 pub const TP_MAX_LEN: usize = 1785;
+
+/// 地址声明报文的优先级（J1939-81 §5.2：固定为 6）。
+///
+/// 这个值不能改：整网所有 ECU 都按优先级 6 监听 `0x18EEFFxx`，
+/// 用别的优先级发出去，别的节点会当成普通报文而不参与地址仲裁。
+pub const ADDRESS_CLAIM_PRIORITY: u8 = 6;
+
+/// 可声明的源地址上限（J1939-81 §5.2）。
+///
+/// - `0..=253`：正常可声明地址
+/// - `254`（[`ADDRESS_NULL`]）：本节点不参与地址声明，不是合法源地址
+/// - `255`（[`ADDRESS_GLOBAL`]）：全局目标地址，不能用作源地址
+pub const ADDRESS_MAX: u8 = 253;
 
 /// 解析后的 29 位标识符字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,6 +176,11 @@ pub enum TpOutcome {
         /// 总长度。
         len: usize,
     },
+    /// 会话进行中：这一帧是 TP.DT 的中间包，已被消费。
+    ///
+    /// **不要**把它当普通 J1939 报文上报——它的 PGN 是 `0xEB00`（TP.DT），
+    /// 不是被传输的真实 PGN。调用方收到这个值应该什么都不做。
+    Progress,
     /// 收齐了，数据在 [`TpReceiver::payload`] 里。
     Complete,
     /// 会话被对端中止或本地判定失序。
@@ -266,14 +301,18 @@ impl TpReceiver {
         self.buf[self.received..self.received + n].copy_from_slice(&chunk[..n]);
         self.received += n;
 
-        // 序号 1..=127 循环
-        self.next_seq = if self.next_seq >= 0x7F { 1 } else { self.next_seq + 1 };
+        // 序号 1..=255 循环（J1939-21 §5.10.1.1）
+        //
+        // ⚠️ 上限必须是 0xFF。写成 0x7F 时，第 128 包之后序号会被折回 1，
+        // 而对端仍在发 129、130……，本端立刻判定"跳号"并 abort，
+        // 表现为 889 字节以上的报文永远收不全。
+        self.next_seq = if self.next_seq >= 0xFF { 1 } else { self.next_seq + 1 };
 
         if self.received >= self.expected {
             self.active = false;
             TpOutcome::Complete
         } else {
-            TpOutcome::Ignored
+            TpOutcome::Progress
         }
     }
 
@@ -369,12 +408,72 @@ mod tests {
             d[1..1 + chunk.len()].copy_from_slice(chunk);
             let out = tp.on_frame(id_dt, &d);
             if i < 2 {
-                assert_eq!(out, TpOutcome::Ignored);
+                assert_eq!(out, TpOutcome::Progress);
             } else {
                 assert_eq!(out, TpOutcome::Complete);
             }
         }
 
+        assert_eq!(tp.payload(), &payload[..]);
+        assert!(!tp.is_active());
+    }
+
+    /// 地址声明的 29 位标识符必须是 `0x18EEFF00 | sa`。
+    ///
+    /// 回归测试。这是最容易写错的一个 ID：PGN 60928 (`0x00EE00`) 是 PDU1，
+    /// PS 字段必须填 255（全局目标地址），**不能**填 PGN 的低字节 0x00。
+    /// 填错的后果是整网把这一帧当成别的 PGN，地址声明静默失效。
+    #[test]
+    fn address_claim_id_is_fixed_pattern() {
+        let id = build_ext_id(ADDRESS_CLAIM_PRIORITY, PGN_ADDRESS_CLAIMED, 249, None);
+        assert_eq!(id, 0x18EE_FFF9);
+
+        let info = parse_ext_id(id);
+        assert_eq!(info.priority, 6);
+        assert_eq!(info.pgn, 60_928);
+        assert_eq!(info.da, Some(ADDRESS_GLOBAL));
+        assert_eq!(info.sa, 249);
+    }
+
+    /// TP.DT 序号必须用满 1..=255，1785 字节能一次收全。
+    ///
+    /// 回归测试。序号回绕上限曾写成 `0x7F`，表现是第 128 包被判定为
+    /// "跳号"并 abort——而 889 字节以内的报文完全正常，
+    /// 所以只测短报文的用例永远发现不了。
+    #[test]
+    fn full_length_uses_seq_up_to_255() {
+        let target = 0x00_FEF1u32;
+        let len = TP_MAX_LEN;
+        let payload: std::vec::Vec<u8> = (0..len).map(|i| (i & 0xFF) as u8).collect();
+        let id_cm = build_ext_id(6, PGN_TP_CM, 0x33, Some(ADDRESS_GLOBAL));
+        let id_dt = build_ext_id(6, PGN_TP_DT, 0x33, Some(ADDRESS_GLOBAL));
+
+        let mut tp = TpReceiver::new();
+        assert_eq!(
+            tp.on_frame(id_cm, &bam(len, target)),
+            TpOutcome::Started {
+                pgn: target,
+                sa: 0x33,
+                len
+            }
+        );
+
+        let chunks: std::vec::Vec<&[u8]> = payload.chunks(7).collect();
+        assert_eq!(chunks.len(), 255, "1785 / 7 应该是 255 包");
+
+        for (i, chunk) in chunks.iter().enumerate() {
+            let mut d = [0xFFu8; 8];
+            d[0] = (i + 1) as u8;
+            d[1..1 + chunk.len()].copy_from_slice(chunk);
+            let out = tp.on_frame(id_dt, &d);
+            if i + 1 < chunks.len() {
+                assert_eq!(out, TpOutcome::Progress, "第 {} 包不应结束会话", i + 1);
+            } else {
+                assert_eq!(out, TpOutcome::Complete);
+            }
+        }
+
+        assert_eq!(tp.payload().len(), 1785);
         assert_eq!(tp.payload(), &payload[..]);
         assert!(!tp.is_active());
     }

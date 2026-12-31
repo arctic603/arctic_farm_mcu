@@ -1,6 +1,6 @@
 [package]
 name = "vci-core"
-description = "与平台无关的 VCI 协议核心：SLIP 链路、上行帧、CAN/J1939/J1708/K 线、ADC 换算"
+description = "与平台无关的 VCI 协议核心：SLIP 链路、上行帧、CAN/J1939/DM1/ISO-TP/K 线、ADC 换算"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

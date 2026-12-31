@@ -34,17 +34,28 @@ pub const MAX_FRAME: usize = HEADER_LEN + MAX_PAYLOAD + 2;
 /// 消息类型。
 pub mod msg {
     /// CAN 帧（CAN1 或 CAN2），载荷见 [`crate::can`]。
+    ///
+    /// 这是**主通路**：UDS（ISO 15765-4）和 J1939 都走它，固件只做裸帧转发，
+    /// ISO-TP 多帧重组 / J1939 TP 重组都由上位机负责。
     pub const CAN_FRAME: u8 = 0x01;
-    /// J1708 / J1587 帧，载荷：`flags(1) | len(1) | bytes(len)`。
-    pub const J1708_FRAME: u8 = 0x02;
     /// K 线 / KW1281 帧，载荷：`flags(1) | len(1) | bytes(len)`。
+    ///
+    /// ⚠️ V1.4 上 K 线的收发器 U5（L9637D）是 DNP，当前没有物理通路，
+    /// 但协议位保留。
     pub const KLINE_FRAME: u8 = 0x03;
-    /// ADC 10 通道快照，载荷：10 × u16（毫伏，小端）。
+    /// ADC 快照，载荷：[`crate::adc::CHANNEL_COUNT`] × u16（毫伏，小端）。
+    ///
+    /// ⚠️ V1.4 上是 **3 路**（电池电压 + 两路表笔），不是早期版本的 10 路。
     pub const ADC_SNAPSHOT: u8 = 0x04;
     /// 运行状态 / 心跳，载荷是 [`Status`]。
     pub const STATUS: u8 = 0x05;
     /// 下行命令（ESP32 → MCU），载荷见 [`cmd`]。
     pub const COMMAND: u8 = 0x10;
+    /// 命令应答（MCU → ESP32 → 上位机），载荷是 [`Ack`]。
+    ///
+    /// 跟 [`STATUS`] 分开是因为语义不同：STATUS 是周期性心跳，
+    /// ACK 是对某一条具体命令的回执，上位机要靠它做"发没发出去"的判断。
+    pub const CMD_ACK: u8 = 0x11;
 }
 
 /// 下行命令编号（`msg_type == COMMAND` 时的载荷首字节）。
@@ -52,19 +63,56 @@ pub mod cmd {
     /// 心跳探测，载荷空。回应一帧 [`super::msg::STATUS`]。
     pub const PING: u8 = 0x01;
     /// 设置 CAN1 波特率，载荷：u32 小端，单位 bps。
+    ///
+    /// CAN1 是 J1939 / UDS 口，这是日常最常用的命令。
     pub const SET_CAN1_BITRATE: u8 = 0x02;
     /// 设置 CAN2 波特率，载荷：u32 小端，单位 bps。
     pub const SET_CAN2_BITRATE: u8 = 0x03;
     /// 设置 K 线波特率，载荷：u32 小端。
     pub const SET_KLINE_BAUD: u8 = 0x04;
-    /// 设置 J1708 使能，载荷：u8（0/1）。
-    pub const SET_J1708_ENABLE: u8 = 0x05;
     /// 设置 ADC 采样周期，载荷：u16 小端，单位毫秒。
     pub const SET_ADC_PERIOD_MS: u8 = 0x06;
     /// 软件复位，载荷空。
     pub const RESET: u8 = 0x07;
     /// 透传给 ESP32（不改 MCU 状态），载荷：u8 通道 + 数据。
     pub const ESP32_PASSTHROUGH: u8 = 0x20;
+
+    // ---- 发送类命令（0x11 起） ----
+    //
+    // 这三条是"让 MCU 往车上发东西"，跟上面 8 条配置命令性质不同：
+    // 配置命令改的是本板状态，发送命令改的是总线上的数据，
+    // 所以每一条都必须回一帧 [`super::msg::CMD_ACK`]，上位机才能确认。
+
+    /// 发送一帧 CAN，载荷布局与上行 [`super::msg::CAN_FRAME`] 完全一致
+    /// （`bus_id | flags | dlc | id | data`），见 [`crate::can::CanFrame`]。
+    ///
+    /// UDS 的请求（物理寻址 0x7DF / 功能寻址 0x7E0）与 J1939 的主动发帧都走这条。
+    pub const TX_CAN_FRAME: u8 = 0x11;
+    /// 发送一帧 K 线 / KW1281，载荷：`len(1) | bytes(len)`。
+    pub const TX_KLINE: u8 = 0x13;
+    /// J1939 地址声明（PGN 60928 / 0x00EE00），载荷：`sa(1) | name(8, u64 小端)`。
+    ///
+    /// ⚠️ 是 60928 不是 65227。65227 是 DM2（历史故障码），
+    /// 地址声明用的是 PF=238 的 PDU1 报文，且 DA 固定填 255。
+    ///
+    /// J1939 规定主动发报文前必须先声明源地址，否则 ECU 不响应。
+    /// MCU 会在声明后把结果通过 [`super::msg::CMD_ACK`] 回报，
+    /// `detail` 字段是声明用的源地址。
+    pub const J1939_CLAIM_ADDRESS: u8 = 0x14;
+}
+
+/// 命令应答码（[`msg::CMD_ACK`] 载荷的第 2 字节）。
+pub mod ack {
+    /// 执行成功。
+    pub const OK: u8 = 0x00;
+    /// 暂时做不了：发送邮箱满 / 通道满 / 正在发送。
+    pub const BUSY: u8 = 0x01;
+    /// 参数长度不对或取值非法（波特率不在白名单、dlc > 8 等）。
+    pub const BAD_ARG: u8 = 0x02;
+    /// 该命令在当前固件里没实现。
+    pub const NOT_SUPPORTED: u8 = 0x03;
+    /// 总线处于 bus-off，发不出去。
+    pub const BUS_OFF: u8 = 0x04;
 }
 
 /// 帧头 `flags` 位定义（`CAN_FRAME` 用）。
@@ -77,7 +125,7 @@ pub mod flags {
     pub const BUS_ERROR: u8 = 0x80;
 }
 
-/// J1708 / K 线帧的 `flags` 位定义。
+/// K 线帧的 `flags` 位定义（[`msg::KLINE_FRAME`] 用）。
 pub mod bus_flags {
     /// 校验通过。
     pub const CHECKSUM_OK: u8 = 0x01;
@@ -181,6 +229,63 @@ pub fn parse(frame: &[u8]) -> Option<(Header, &[u8])> {
     ))
 }
 
+/// 命令应答载荷（[`msg::CMD_ACK`]）。
+///
+/// 布局（小端）：
+///
+/// | 偏移 | 长度 | 字段 |
+/// |------|------|------|
+/// | 0    | 1    | 被应答的命令号（[`cmd`] 里的值） |
+/// | 1    | 1    | 结果码，见 [`ack`] |
+/// | 2    | 2    | `detail`，含义随命令变 |
+///
+/// `detail` 的约定：
+/// - `TX_CAN_FRAME` / `TX_KLINE`：实际发出的字节数（成功时）；
+/// - `J1939_CLAIM_ADDRESS`：声明用的源地址 `sa`；
+/// - 其他：0。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Ack {
+    /// 被应答的命令号。
+    pub cmd: u8,
+    /// 结果码，见 [`ack`]。
+    pub status: u8,
+    /// 附加信息，含义见上。
+    pub detail: u16,
+}
+
+impl Ack {
+    /// 载荷长度。
+    pub const LEN: usize = 4;
+
+    /// 造一个应答。
+    pub const fn new(cmd: u8, status: u8, detail: u16) -> Self {
+        Self { cmd, status, detail }
+    }
+
+    /// 序列化。
+    pub fn encode(&self, out: &mut [u8]) -> Option<usize> {
+        if out.len() < Self::LEN {
+            return None;
+        }
+        out[0] = self.cmd;
+        out[1] = self.status;
+        out[2..4].copy_from_slice(&self.detail.to_le_bytes());
+        Some(Self::LEN)
+    }
+
+    /// 反序列化。
+    pub fn decode(buf: &[u8]) -> Option<Self> {
+        if buf.len() < Self::LEN {
+            return None;
+        }
+        Some(Self {
+            cmd: buf[0],
+            status: buf[1],
+            detail: u16::from_le_bytes([buf[2], buf[3]]),
+        })
+    }
+}
+
 /// 运行状态 / 心跳载荷。
 ///
 /// 上位机靠它判断"链路活着"以及各总线有没有在收数据。
@@ -192,8 +297,6 @@ pub struct Status {
     pub can1_rx: u32,
     /// CAN2 收到的帧数。
     pub can2_rx: u32,
-    /// J1708 收到的帧数。
-    pub j1708_rx: u32,
     /// K 线收到的帧数。
     pub kline_rx: u32,
     /// 状态位，见 [`status_flags`]。
@@ -205,11 +308,10 @@ pub struct Status {
 }
 
 /// [`Status::flags`] 位定义。
+///
+/// 位号不重排：`CAN1_BUS_OFF` / `CAN2_BUS_OFF` 沿用早期版本的值，
+/// 避免已烧录的旧固件与新上位机之间出现位义错位。
 pub mod status_flags {
-    /// 按键当前被按住。
-    pub const KEY_PRESSED: u8 = 0x01;
-    /// 上行发送被按键暂停。
-    pub const PAUSED: u8 = 0x02;
     /// CAN1 处于 bus-off。
     pub const CAN1_BUS_OFF: u8 = 0x04;
     /// CAN2 处于 bus-off。
@@ -217,8 +319,11 @@ pub mod status_flags {
 }
 
 impl Status {
-    /// 载荷长度（20 字节计数 + 1 字节标志 + 2 字节 SLIP 错误 + 2 字节丢帧 + 2 字节保留）。
-    pub const LEN: usize = 27;
+    /// 载荷长度（16 字节计数 + 1 字节标志 + 2 字节 SLIP 错误 + 2 字节丢帧 + 2 字节保留）。
+    ///
+    /// ⚠️ V1.4 起是 23 字节（早期版本是 27 字节布局）。
+    /// 上位机必须按新长度解析，否则 `flags` 之后的字段会整体错位。
+    pub const LEN: usize = 23;
 
     /// 序列化到定长缓冲区。
     pub fn encode(&self, out: &mut [u8]) -> Option<usize> {
@@ -228,14 +333,13 @@ impl Status {
         out[0..4].copy_from_slice(&self.uptime_s.to_le_bytes());
         out[4..8].copy_from_slice(&self.can1_rx.to_le_bytes());
         out[8..12].copy_from_slice(&self.can2_rx.to_le_bytes());
-        out[12..16].copy_from_slice(&self.j1708_rx.to_le_bytes());
-        out[16..20].copy_from_slice(&self.kline_rx.to_le_bytes());
-        out[20] = self.flags;
-        out[21..23].copy_from_slice(&self.slip_errors.to_le_bytes());
-        out[23..25].copy_from_slice(&self.tx_drop.to_le_bytes());
+        out[12..16].copy_from_slice(&self.kline_rx.to_le_bytes());
+        out[16] = self.flags;
+        out[17..19].copy_from_slice(&self.slip_errors.to_le_bytes());
+        out[19..21].copy_from_slice(&self.tx_drop.to_le_bytes());
         // 最后 2 字节保留，置 0
-        out[25..27].copy_from_slice(&0u16.to_le_bytes());
-        Some(27)
+        out[21..23].copy_from_slice(&0u16.to_le_bytes());
+        Some(Self::LEN)
     }
 
     /// 从载荷反序列化。
@@ -247,11 +351,10 @@ impl Status {
             uptime_s: u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]),
             can1_rx: u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]),
             can2_rx: u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]),
-            j1708_rx: u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]),
-            kline_rx: u32::from_le_bytes([buf[16], buf[17], buf[18], buf[19]]),
-            flags: buf[20],
-            slip_errors: u16::from_le_bytes([buf[21], buf[22]]),
-            tx_drop: u16::from_le_bytes([buf[23], buf[24]]),
+            kline_rx: u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]),
+            flags: buf[16],
+            slip_errors: u16::from_le_bytes([buf[17], buf[18]]),
+            tx_drop: u16::from_le_bytes([buf[19], buf[20]]),
         })
     }
 }
@@ -300,7 +403,7 @@ mod tests {
     #[test]
     fn parse_rejects_truncated() {
         let mut buf = [0u8; MAX_FRAME];
-        let n = build(msg::ADC_SNAPSHOT, 0, 1, &[0u8; 20], &mut buf).unwrap();
+        let n = build(msg::ADC_SNAPSHOT, 0, 1, &[0u8; 6], &mut buf).unwrap();
         assert!(parse(&buf[..n - 1]).is_none());
     }
 
@@ -316,9 +419,8 @@ mod tests {
             uptime_s: 1234,
             can1_rx: 99_999,
             can2_rx: 7,
-            j1708_rx: 42,
             kline_rx: 3,
-            flags: status_flags::KEY_PRESSED,
+            flags: status_flags::CAN1_BUS_OFF,
             slip_errors: 5,
             tx_drop: 6,
         };
@@ -326,5 +428,68 @@ mod tests {
         let n = s.encode(&mut buf).unwrap();
         assert_eq!(n, Status::LEN);
         assert_eq!(Status::decode(&buf).unwrap(), s);
+    }
+
+    /// 锁死 V1.4 的 23 字节布局：上位机（`vci-bridge` / `vci-host`）按同一张表解析，
+    /// 这里一旦被误改，能第一时间暴露出来。
+    #[test]
+    fn status_layout_is_stable() {
+        assert_eq!(Status::LEN, 23);
+
+        let s = Status {
+            uptime_s: 0x1122_3344,
+            can1_rx: 0x5566_7788,
+            can2_rx: 0x99AA_BBCC,
+            kline_rx: 0xDDEE_FF00,
+            flags: 0x5A,
+            slip_errors: 0x1234,
+            tx_drop: 0x5678,
+        };
+        let mut buf = [0u8; Status::LEN];
+        assert_eq!(s.encode(&mut buf).unwrap(), 23);
+
+        assert_eq!(&buf[0..4], &[0x44, 0x33, 0x22, 0x11]);
+        assert_eq!(&buf[4..8], &[0x88, 0x77, 0x66, 0x55]);
+        assert_eq!(&buf[8..12], &[0xCC, 0xBB, 0xAA, 0x99]);
+        assert_eq!(&buf[12..16], &[0x00, 0xFF, 0xEE, 0xDD]);
+        assert_eq!(buf[16], 0x5A);
+        assert_eq!(&buf[17..19], &[0x34, 0x12]);
+        assert_eq!(&buf[19..21], &[0x78, 0x56]);
+        assert_eq!(&buf[21..23], &[0x00, 0x00]);
+    }
+
+    #[test]
+    fn ack_roundtrip() {
+        let a = Ack::new(cmd::TX_CAN_FRAME, ack::OK, 15);
+        let mut buf = [0u8; Ack::LEN];
+        assert_eq!(a.encode(&mut buf).unwrap(), Ack::LEN);
+        assert_eq!(Ack::decode(&buf).unwrap(), a);
+    }
+
+    #[test]
+    fn ack_decode_rejects_short() {
+        assert!(Ack::decode(&[0, 0, 0]).is_none());
+    }
+
+    /// 发送类命令号必须落在配置命令段之外，
+    /// 否则以后加配置命令会撞号。
+    #[test]
+    fn tx_cmd_ids_do_not_collide() {
+        let cfg_ids = [
+            cmd::PING,
+            cmd::SET_CAN1_BITRATE,
+            cmd::SET_CAN2_BITRATE,
+            cmd::SET_KLINE_BAUD,
+            cmd::SET_ADC_PERIOD_MS,
+            cmd::RESET,
+            cmd::ESP32_PASSTHROUGH,
+        ];
+        let tx_ids = [cmd::TX_CAN_FRAME, cmd::TX_KLINE, cmd::J1939_CLAIM_ADDRESS];
+        for a in tx_ids {
+            for b in cfg_ids {
+                assert_ne!(a, b, "发送命令 {a:#04x} 与配置命令 {b:#04x} 撞号");
+            }
+            assert!(a > cmd::RESET, "发送命令必须排在前 8 条之后");
+        }
     }
 }
