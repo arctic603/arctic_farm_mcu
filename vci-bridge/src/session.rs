@@ -145,7 +145,7 @@ impl Session {
 
     /// 直接喂一帧 CAN（绕过 SLIP / link 帧）。
     ///
-    /// 给「直连 CAN 卡」类数据源用：例如 ZLG USBCAN-II 通过厂商
+    /// 给「直连 CAN 卡」类数据源用：例如 VCI 兼容卡经旧版驱动库
     /// `ControlCAN.dll` 直接收发 CAN 帧，没有本项目的 SLIP/link 层。
     /// 事件序列与从 [`link::msg::CAN_FRAME`] 解出来的完全一致：
     /// 原始帧 + J1939（含 TP）+ ISO-TP（含自动流控帧进 [`Self::take_auto_tx`]）。
@@ -637,7 +637,7 @@ mod tests {
         assert!(events.iter().all(|e| matches!(e, Event::Link(_))));
     }
 
-    // ---- 直连 CAN 数据源（ZLG USBCAN-II 等，绕过 SLIP/link）----------------
+    // ---- 直连 CAN 数据源（VCI 兼容卡等，绕过 SLIP/link）--------------------
 
     /// `feed_can` 与 link 帧路径产出同样的事件（除 Link 统计）。
     #[test]

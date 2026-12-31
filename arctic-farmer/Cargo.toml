@@ -24,7 +24,8 @@ tauri = { version = "2", features = [] }
 # 串口：USB-TTL 飞线接 USART2（921600），或以后的 USB CDC 虚拟串口。
 serialport = "4"
 
-# 动态加载 ZLG 的 ControlCAN.dll（USBCAN-II 兼容数据源，见 src/zlgcan.rs）。
+# 动态加载旧版 VCI 兼容驱动库（ControlCAN.dll / 改名后的 vci_dll.dll，
+# 见 src/vci.rs）。第三方版权件不入库，由使用者自备。
 # 已在 Cargo.lock 里（tauri 的传递依赖），不引入新下载。
 libloading = "0.9"
 

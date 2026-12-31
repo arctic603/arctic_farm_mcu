@@ -1,41 +1,42 @@
-//! ZLG USBCAN-II（及兼容设备）后端：经厂商 `ControlCAN.dll` 直接收发 CAN。
+//! VCI 兼容 CAN 卡后端：经旧版 VCI 接口的 `ControlCAN.dll` 直接收发 CAN。
 //!
-//! 与 `Transport::Serial` / `Tcp`（走 STM32 固件的 SLIP/link 协议）不同，
-//! USBCAN-II 本身就把 CAN 帧直接交给 PC —— 没有 SLIP、没有 link 帧、
+//! 与 `Transport::Serial` / `Tcp`（走本项目固件的 SLIP/link 协议）不同，
+//! 这类卡把 CAN 帧直接交给 PC —— 没有 SLIP、没有 link 帧、
 //! 没有板载 ADC、没有 K 线。所以这一路只服务 CAN（J1939 / UDS / 原始帧）：
 //! 上行帧喂给 [`vci_bridge::Session::feed_can`]，下行由本模块直接调
 //! `VCI_Transmit`。
 //!
-//! ## 用的 DLL
+//! ## 驱动库
 //!
-//! ZLG「ControlCAN 二次开发库」x64 包里的：
+//! 旧版 VCI 二次开发库（x64）里的三个文件：
 //!
 //! - `ControlCAN.dll`
 //! - `kerneldlls/kerneldll.ini`
-//! - `kerneldlls/USBCAN.dll`（设备类型 4 = USBCAN-II 对应的内核 DLL）
+//! - `kerneldlls/USBCAN.dll`（设备类型 4 对应的内核 DLL）
 //!
-//! 仓库里放了一份在 `arctic-farmer/zlg/`，另支持：
-//! 1. exe 同目录的 `ControlCAN.dll`；
-//! 2. 环境变量 `ARCTIC_ZLG_DLL` 指定路径；
-//! 3. 系统 PATH / System32（ZLG 安装器放的那份）。
+//! 驱动库**不随仓库分发**（第三方版权件，已 gitignore），由使用者自备，
+//! 放在仓库的 `arctic-farmer/vci/` 或 exe 同目录。为方便改名存放，
+//! `ControlCAN.dll` 可以原样改名为 `vci_dll.dll`——两者都被识别，优先前者
+//! 的中立名 `vci_dll.dll`；也可以用环境变量 `ARCTIC_VCI_DLL` 直接指定任意
+//! 路径（此时不限制文件名）。完整候选顺序见 [`candidate_paths`]。
 //!
 //! ## 设备类型
 //!
-//! 只用 `VCI_USBCAN2 = 4`（USBCAN-II / II+ / 兼容机），设备索引固定 0，
+//! 只用设备类型 4（对应双通道 USB-CAN 兼容卡），设备索引固定 0，
 //! 两个通道分别对应本项目的 CAN1（bus 0）与 CAN2（bus 1）。
 //!
 //! ## 线程
 //!
-//! `ZlgCan` 由 `AppState` 的 `Mutex<Inner>` 包着，只在锁内使用。
+//! `VciCan` 由 `AppState` 的 `Mutex<Inner>` 包着，只在锁内使用。
 //! 底层 `libloading::Library` 是 `Send + Sync`，函数指针也都是 `Send`。
 
 use libloading::Library;
 use vci_core::can::CanFrame;
 
-/// `VCI_USBCAN2`（USBCAN-II / II+ / 兼容机）。`VCI_USBCAN2A` 同值。
-pub const DEV_USBCAN2: u32 = 4;
+/// 旧版 VCI 接口里的设备类型 4（双通道 USB-CAN 兼容卡）。
+pub const DEV_TYPE_VCI: u32 = 4;
 
-/// 通道数（USBCAN-II 两个 CAN 通道）。
+/// 通道数（双通道卡）。
 pub const CHANNELS: usize = 2;
 
 /// 单次 `VCI_Receive` 最多取的帧数。
@@ -156,8 +157,9 @@ impl Api {
     ///
     /// # Safety
     ///
-    /// `lib` 必须是 `ControlCAN.dll`；取到的函数指针只在 `lib` 存活期间可用
-    ///（[`ZlgCan`] 把 `Library` 持有到 Drop，且 Drop 里先关设备）。
+    /// `lib` 必须是 VCI 兼容驱动库（`vci_dll.dll` / `ControlCAN.dll`）；
+    /// 取到的函数指针只在 `lib` 存活期间可用
+    ///（[`VciCan`] 把 `Library` 持有到 Drop，且 Drop 里先关设备）。
     unsafe fn load(lib: &Library) -> Result<Self, String> {
         macro_rules! sym {
             ($name:literal, $ty:ty) => {{
@@ -183,8 +185,8 @@ impl Api {
 // 波特率 / 帧转换（纯函数，可单测）
 // ---------------------------------------------------------------------------
 
-/// 波特率 → SJA1000 的 `Timing0` / `Timing1`，取自 ZLG 官方示例
-///（`ControlCAN_demo/c#/Form1.cs` 的 `comboBox1_SelectedIndexChanged`）。
+/// 波特率 → SJA1000 的 `Timing0` / `Timing1`，与旧版 VCI 接口公开示例的
+/// 定时值表一致（SJA1000 BTR0/BTR1，9 档白名单）。
 ///
 /// 覆盖 `vci_bridge::Bps` 白名单里的全部 9 档。
 pub fn timing_for(bps: u32) -> Option<(u8, u8)> {
@@ -236,47 +238,51 @@ fn cstr(bytes: &[u8]) -> String {
 // DLL 定位
 // ---------------------------------------------------------------------------
 
+/// 驱动库候选文件名：中性名 `vci_dll.dll` 在前，原文件名 `ControlCAN.dll` 在后。
+/// 两者同时存在时用前者；把驱动库改名成 `vci_dll.dll` 存放同样能被识别。
+const DLL_NAMES: [&str; 2] = ["vci_dll.dll", "ControlCAN.dll"];
+
 /// 候选 DLL 路径（按优先级）。全都不存在时再让 `LoadLibrary` 去系统 PATH 找。
 fn candidate_paths() -> Vec<String> {
     let mut out = Vec::new();
-    if let Ok(p) = std::env::var("ARCTIC_ZLG_DLL") {
+    // 1. 环境变量直接指定（任意路径 / 任意文件名，最高优先级）
+    if let Ok(p) = std::env::var("ARCTIC_VCI_DLL") {
         let p = p.trim().to_string();
         if !p.is_empty() {
             out.push(p);
         }
     }
+    // 2. exe 同目录；exe 在 <repo>/target/debug 或 target/release 时再找仓库的 vci/
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            out.push(dir.join("ControlCAN.dll").to_string_lossy().into_owned());
-            // exe 在 <repo>/target/debug 或 target/release：上两级是仓库根
+            for n in DLL_NAMES {
+                out.push(dir.join(n).to_string_lossy().into_owned());
+            }
             if let Some(repo) = dir.parent().and_then(|p| p.parent()) {
-                out.push(
-                    repo.join("arctic-farmer")
-                        .join("zlg")
-                        .join("ControlCAN.dll")
-                        .to_string_lossy()
-                        .into_owned(),
-                );
+                for n in DLL_NAMES {
+                    out.push(
+                        repo.join("arctic-farmer")
+                            .join("vci")
+                            .join(n)
+                            .to_string_lossy()
+                            .into_owned(),
+                    );
+                }
             }
         }
     }
+    // 3. 当前工作目录下的 arctic-farmer/vci/ 与 vci/
     if let Ok(cwd) = std::env::current_dir() {
-        out.push(
-            cwd.join("arctic-farmer")
-                .join("zlg")
-                .join("ControlCAN.dll")
-                .to_string_lossy()
-                .into_owned(),
-        );
-        out.push(
-            cwd.join("zlg")
-                .join("ControlCAN.dll")
-                .to_string_lossy()
-                .into_owned(),
-        );
+        for base in [cwd.join("arctic-farmer").join("vci"), cwd.join("vci")] {
+            for n in DLL_NAMES {
+                out.push(base.join(n).to_string_lossy().into_owned());
+            }
+        }
     }
-    // 系统 PATH / System32（ZLG 安装器可能已放一份）
-    out.push("ControlCAN.dll".to_string());
+    // 4. 系统 PATH / System32（装过厂商驱动时可能已有）
+    for n in DLL_NAMES {
+        out.push(n.to_string());
+    }
     out
 }
 
@@ -291,14 +297,14 @@ fn load_api() -> Result<(Api, Library), String> {
                 continue;
             }
         };
-        // SAFETY: lib 是刚加载的 ControlCAN.dll，只按约定名字取导出函数。
+        // SAFETY: lib 是刚加载的 VCI 兼容驱动库，只按约定名字取导出函数。
         match unsafe { Api::load(&lib) } {
             Ok(api) => return Ok((api, lib)),
             Err(e) => tried.push(format!("{path}（缺少导出：{e}）")),
         }
     }
     Err(format!(
-        "未找到可用的 ControlCAN.dll（先装 ZLG USBCAN-II 驱动，或把 zlg/ 目录放到 exe 旁）。已尝试：{}",
+        "未找到可用的 VCI 兼容驱动库（vci_dll.dll / ControlCAN.dll）。可把驱动库放到 exe 同目录或 vci/ 目录，或设 ARCTIC_VCI_DLL 指向它。已尝试：{}",
         tried.join("；")
     ))
 }
@@ -307,10 +313,10 @@ fn load_api() -> Result<(Api, Library), String> {
 // 设备
 // ---------------------------------------------------------------------------
 
-/// 一台已打开的 USBCAN-II（两个通道各自记录波特率）。
-pub struct ZlgCan {
+/// 一台已打开的 VCI 兼容卡（两个通道各自记录波特率）。
+pub struct VciCan {
     api: Api,
-    /// 让 DLL 在 `ZlgCan` 存活期间保持加载；Drop 时先关设备再卸库。
+    /// 让 DLL 在 `VciCan` 存活期间保持加载；Drop 时先关设备再卸库。
     _lib: Library,
     dev_type: u32,
     dev_index: u32,
@@ -323,24 +329,24 @@ pub struct ZlgCan {
     info: String,
 }
 
-impl ZlgCan {
+impl VciCan {
     /// 打开设备并启动两个通道（`bps[0]` = CAN1，`bps[1]` = CAN2）。
     pub fn open(bps: [u32; CHANNELS]) -> Result<Self, String> {
         for (i, &b) in bps.iter().enumerate() {
             if timing_for(b).is_none() {
-                return Err(format!("USBCAN-II 不支持波特率 {b} bps（通道 {}）", i + 1));
+                return Err(format!("VCI 兼容卡不支持波特率 {b} bps（通道 {}）", i + 1));
             }
         }
         let (api, lib) = load_api()?;
         let mut me = Self {
             api,
             _lib: lib,
-            dev_type: DEV_USBCAN2,
+            dev_type: DEV_TYPE_VCI,
             dev_index: 0,
             opened: false,
             chan_ok: [false; CHANNELS],
             bps,
-            info: "ZLG USBCAN-II".to_string(),
+            info: "VCI 兼容卡".to_string(),
         };
         me.open_device()?;
         Ok(me)
@@ -352,7 +358,7 @@ impl ZlgCan {
     }
 
     fn open_device(&mut self) -> Result<(), String> {
-        // SAFETY: 设备类型/索引是常量；ControlCAN 的 OpenDevice 对未插入设备返回 0。
+        // SAFETY: 设备类型/索引是常量；驱动库的 OpenDevice 对未插入设备返回 0。
         let ok = unsafe { (self.api.open_device)(self.dev_type, self.dev_index, 0) };
         if ok == 0 {
             return Err(
@@ -370,7 +376,7 @@ impl ZlgCan {
             let sn = cstr(&bi.serial);
             self.info = format!(
                 "{} · SN {} · {} 通道",
-                if hw.is_empty() { "USBCAN-II" } else { &hw },
+                if hw.is_empty() { "VCI 兼容卡" } else { &hw },
                 if sn.is_empty() { "—" } else { &sn },
                 bi.can_num
             );
@@ -389,7 +395,7 @@ impl ZlgCan {
     /// 初始化并启动一个通道。
     fn init_channel(&mut self, ch: u32) -> Result<(), String> {
         let (t0, t1) = timing_for(self.bps[ch as usize])
-            .ok_or_else(|| format!("USBCAN-II 不支持波特率 {} bps", self.bps[ch as usize]))?;
+            .ok_or_else(|| format!("VCI 兼容卡不支持波特率 {} bps", self.bps[ch as usize]))?;
         let mut cfg = VciInitConfig {
             acc_code: 0,
             acc_mask: 0xFFFF_FFFF, // 全通：J1939 / UDS 需要看到所有 ID
@@ -474,9 +480,8 @@ impl ZlgCan {
         }
         let mut obj = obj_from_frame(frame);
         // SAFETY: obj 是合法 VCI_CAN_OBJ；返回 1 表示已交给驱动发送。
-        let sent = unsafe {
-            (self.api.transmit)(self.dev_type, self.dev_index, ch as u32, &mut obj, 1)
-        };
+        let sent =
+            unsafe { (self.api.transmit)(self.dev_type, self.dev_index, ch as u32, &mut obj, 1) };
         if sent == 1 {
             Ok(())
         } else {
@@ -484,11 +489,11 @@ impl ZlgCan {
         }
     }
 
-    /// 改某通道波特率：ControlCAN 的定时值只在 InitCan 生效，所以
+    /// 改某通道波特率：驱动库的定时值只在 InitCan 生效，所以
     /// 关设备 → 重新打开 → 重新 Init/Start 两个通道。失败时回滚旧波特率。
     pub fn set_bitrate(&mut self, bus: u8, bps: u32) -> Result<(), String> {
         if timing_for(bps).is_none() {
-            return Err(format!("USBCAN-II 不支持波特率 {bps} bps"));
+            return Err(format!("VCI 兼容卡不支持波特率 {bps} bps"));
         }
         let ch = bus as usize;
         if ch >= CHANNELS {
@@ -514,7 +519,7 @@ impl ZlgCan {
     }
 }
 
-impl Drop for ZlgCan {
+impl Drop for VciCan {
     fn drop(&mut self) {
         self.close();
     }
@@ -533,8 +538,8 @@ mod tests {
     }
 
     #[test]
-    fn timing_table_matches_vendor_demo() {
-        // 与 ZLG 官方示例 Form1.cs 的 comboBox 切换表逐一核对
+    fn timing_table_matches_reference() {
+        // 与旧版 VCI 接口公开示例的定时值表逐一核对
         assert_eq!(timing_for(10_000), Some((0x31, 0x1C)));
         assert_eq!(timing_for(20_000), Some((0x18, 0x1C)));
         assert_eq!(timing_for(50_000), Some((0x09, 0x1C)));
@@ -579,8 +584,8 @@ mod tests {
     #[test]
     fn cstr_stops_at_nul() {
         let mut b = [0u8; 20];
-        b[..7].copy_from_slice(b"USBCAN2");
-        assert_eq!(cstr(&b), "USBCAN2");
+        b[..5].copy_from_slice(b"VCI-2");
+        assert_eq!(cstr(&b), "VCI-2");
         assert_eq!(cstr(&[0u8; 8]), "");
     }
 
@@ -588,6 +593,10 @@ mod tests {
     fn candidate_paths_include_env_and_siblings() {
         let v = candidate_paths();
         assert!(!v.is_empty());
+        // 原名与中立改名的驱动库都要在候选里
         assert!(v.iter().any(|p| p.ends_with("ControlCAN.dll")));
+        assert!(v.iter().any(|p| p.ends_with("vci_dll.dll")));
+        // 目录名已改为中性的 vci/
+        assert!(v.iter().any(|p| p.contains("vci")));
     }
 }

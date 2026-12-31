@@ -18,7 +18,7 @@
 
 mod dbc;
 mod transport;
-mod zlgcan;
+mod vci;
 
 use std::io::Write;
 use std::sync::Mutex;
@@ -345,7 +345,7 @@ struct DevOut {
     desc: String,
     active: bool,
     replay: bool,
-    zlg: bool,
+    vci: bool,
 }
 
 /// J1939 DM1 / DM2 故障汇总项（也是前端「故障汇总」视图的行）。
@@ -589,7 +589,7 @@ impl Inner {
                 desc: d.desc.clone(),
                 active: d.id == self.active_dev,
                 replay: d.replay,
-                zlg: d.transport.is_zlg(),
+                vci: d.transport.is_vci(),
             })
             .collect()
     }
@@ -675,15 +675,15 @@ impl Inner {
     /// 发一条命令（按活动设备的类型分流）。
     ///
     /// - 普通数据源（串口 / TCP）：编成 SLIP+link 帧写给固件；
-    /// - ZLG USBCAN-II：没有 link 协议层，直接映射成 `ControlCAN` 调用；
+    /// - VCI 兼容卡：没有 link 协议层，直接映射成驱动库调用；
     /// - 回放：一律拒绝。
     fn send_command(&mut self, cmd: &Command) -> Result<(), String> {
         let idx = self.active_idx().ok_or_else(|| "未连接".to_string())?;
         if self.devs[idx].replay {
             return Err("回放模式不能发送命令".to_string());
         }
-        if self.devs[idx].transport.is_zlg() {
-            return self.send_zlg_command(idx, cmd);
+        if self.devs[idx].transport.is_vci() {
+            return self.send_vci_command(idx, cmd);
         }
         let dev = &mut self.devs[idx];
         let bytes = dev
@@ -697,20 +697,20 @@ impl Inner {
         Ok(())
     }
 
-    /// ZLG USBCAN-II 下的命令映射（只支持 CAN 相关的；K 线 / 复位 明确拒绝）。
-    fn send_zlg_command(&mut self, idx: usize, cmd: &Command) -> Result<(), String> {
+    /// VCI 兼容卡下的命令映射（只支持 CAN 相关的；K 线 / 复位 明确拒绝）。
+    fn send_vci_command(&mut self, idx: usize, cmd: &Command) -> Result<(), String> {
         match cmd {
             Command::SendCan { bus, frame } => {
                 let b = bus.id();
                 self.devs[idx]
                     .transport
-                    .zlg_send(b, frame)
+                    .vci_send(b, frame)
                     .map_err(|e| format!("发送失败：{e}"))?;
                 self.tx += 1;
                 Ok(())
             }
-            Command::SetCan1Bitrate(bps) => self.zlg_set_bitrate(idx, 0, bps.to_bps()),
-            Command::SetCan2Bitrate(bps) => self.zlg_set_bitrate(idx, 1, bps.to_bps()),
+            Command::SetCan1Bitrate(bps) => self.vci_set_bitrate(idx, 0, bps.to_bps()),
+            Command::SetCan2Bitrate(bps) => self.vci_set_bitrate(idx, 1, bps.to_bps()),
             Command::ClaimAddress { sa, name } => {
                 // 与固件 uplink.rs 的 J1939_CLAIM_ADDRESS 等价：
                 // PGN 60928 是 PDU1（PS 固定 255），ID = 0x18EEFF00 | sa，
@@ -729,24 +729,24 @@ impl Inner {
                 };
                 self.devs[idx]
                     .transport
-                    .zlg_send(0, &frame)
+                    .vci_send(0, &frame)
                     .map_err(|e| format!("发送地址声明失败：{e}"))?;
                 self.tx += 1;
                 Ok(())
             }
-            // USBCAN-II 没有 STATS 心跳：PING 明确拒绝，避免"点了没反应"的误解
-            Command::Ping => Err("USBCAN-II 没有 PING 命令（直接看报文即可）".to_string()),
-            Command::Reset => Err("USBCAN-II 数据源不支持软件复位".to_string()),
+            // VCI 兼容卡没有 STATS 心跳：PING 明确拒绝，避免"点了没反应"的误解
+            Command::Ping => Err("VCI 兼容卡没有 PING 命令（直接看报文即可）".to_string()),
+            Command::Reset => Err("VCI 兼容卡数据源不支持软件复位".to_string()),
             Command::SendKline { .. } | Command::SetKlineBaud(_) => {
-                Err("USBCAN-II 没有 K 线通道".to_string())
+                Err("VCI 兼容卡没有 K 线通道".to_string())
             }
         }
     }
 
-    fn zlg_set_bitrate(&mut self, idx: usize, bus: u8, bps: u32) -> Result<(), String> {
+    fn vci_set_bitrate(&mut self, idx: usize, bus: u8, bps: u32) -> Result<(), String> {
         self.devs[idx]
             .transport
-            .zlg_set_bitrate(bus, bps)
+            .vci_set_bitrate(bus, bps)
             .map_err(|e| format!("设置波特率失败：{e}"))
     }
 }
@@ -765,7 +765,7 @@ fn list_ports() -> Vec<String> {
     transport::list_ports()
 }
 
-/// 建立连接。`kind` = `serial` / `tcp` / `file` / `zlg`（ZLG USBCAN-II）。
+/// 建立连接。`kind` = `serial` / `tcp` / `file` / `vci`（VCI 兼容 CAN 卡）。
 #[tauri::command]
 fn connect(
     state: State<AppState>,
@@ -791,12 +791,12 @@ fn connect(
                 format!("串口 {} · {} bps", target, b),
             )
         }
-        "zlg" => {
-            // ZLG USBCAN-II / 兼容机：双通道先按 J1939 默认 250k 起，
-            // 之后 UI 里的「CAN 通道波特率」会走 zlg_set_bitrate 重开生效。
-            let t = Transport::zlg([250_000, 250_000])
-                .map_err(|e| format!("打开 USBCAN-II 失败：{e}"))?;
-            let desc = t.zlg_info().unwrap_or("USBCAN-II").to_string();
+        "vci" => {
+            // VCI 兼容卡（双通道）：先按 J1939 默认 250k 起，
+            // 之后 UI 里的「CAN 通道波特率」会走 vci_set_bitrate 重开生效。
+            let t = Transport::vci([250_000, 250_000])
+                .map_err(|e| format!("打开 VCI 兼容卡失败：{e}"))?;
+            let desc = t.vci_info().unwrap_or("VCI 兼容卡").to_string();
             (t, desc)
         }
         _ => return Err(format!("未知数据源类型：{kind}")),
@@ -847,9 +847,9 @@ fn poll(state: State<AppState>) -> PollOut {
     let mut lost: Vec<u32> = Vec::new();
     for dev in devs.iter_mut() {
         let mut cur_lost = false;
-        // ZLG USBCAN-II 直接吐 CAN 帧（没有 SLIP/link 层），走 feed_can 分支
-        if dev.transport.is_zlg() {
-            for (bus, frame) in dev.transport.zlg_poll() {
+        // VCI 兼容卡直接吐 CAN 帧（没有 SLIP/link 层），走 feed_can 分支
+        if dev.transport.is_vci() {
+            for (bus, frame) in dev.transport.vci_poll() {
                 let evs = dev.session.feed_can(bus, frame);
                 for ev in evs {
                     push_event(&mut inner, ev, t, &mut rows);
@@ -905,8 +905,8 @@ fn poll(state: State<AppState>) -> PollOut {
         let auto = dev.session.take_auto_tx();
         if !auto.is_empty() && !dev.replay {
             for f in auto {
-                if dev.transport.is_zlg() {
-                    match dev.transport.zlg_send(0, &f) {
+                if dev.transport.is_vci() {
+                    match dev.transport.vci_send(0, &f) {
                         Ok(()) => inner.tx += 1,
                         Err(e) => rows.push(Row::text(t, "err", format!("发送流控帧失败：{e}"))),
                     }
@@ -1419,7 +1419,7 @@ fn record_stop(state: State<AppState>) -> Result<u64, String> {
 /// 开始录制原始 SLIP 字节流（给「文件回放」闭环用）。
 ///
 /// 只记录串口 / TCP 这类实时字节流的**原始读入字节**（回放文件本身不再录）；
-/// ZLG USBCAN-II 没有 SLIP 流，不录。同名文件会被覆盖。
+/// VCI 兼容卡没有 SLIP 流，不录。同名文件会被覆盖。
 #[tauri::command]
 fn raw_start(state: State<AppState>, path: String) -> Result<String, String> {
     let mut inner = state.inner.lock().unwrap();

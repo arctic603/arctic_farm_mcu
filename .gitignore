@@ -86,9 +86,9 @@ hardware/pcb/Arctic603_Slim_*.html
 /logs/
 # Tauri 2 构建自动生成的 schema（每次 cargo build 重新生成）
 /arctic-farmer/gen/
-# ZLG 专有运行时（ControlCAN.dll / USBCAN.dll，第三方版权件不入库）
-# 本地保留 zlg/ 即可正常编译运行；clone 后需从 ZLG USBCAN-II 安装包自备
-/arctic-farmer/zlg/
+# VCI 兼容驱动库（ControlCAN.dll / USBCAN.dll 等第三方版权件，不入库）
+# 本地保留 arctic-farmer/vci/ 即可正常编译运行；clone 后需自备驱动库
+/arctic-farmer/vci/
 # 硬件旧稿归档（本地保留，不入库）
 hardware/_archive_*/
 # 3D 渲染单图的 base64 查看页（体积大、可重新生成；图集 HTML 仍入库）

@@ -12,7 +12,7 @@
 
 | 部分 | 文件 | 说明 |
 |---|---|---|
-| 主程序 | `ZCANPRO.exe`（7 MB）+ `zlgcan.dll` + `kerneldlls\` | 设备驱动层（我们已接 `ControlCAN.dll` 那套老 API） |
+| 主程序 | `ZCANPRO.exe`（7 MB）+ `zlgcan.dll` + `kerneldlls\` | 设备驱动层（我们接的是老 VCI 接口驱动库 `ControlCAN.dll`，不引用其 `zlgcan.dll`） |
 | 视图插件 | `child_view\*.dll`：`child_view_can`、`j1939_parse_view`、`dbc_analysis_view`、`canopen_parse_view`、`devicenet_parse_view`、`text_parse_view` | 每种解析器是一个独立 DLL 视图 |
 | 对话框插件 | `pop_view\lin_view1.dll`、`auto_test_executor1.dll` | LIN 视图、自动化测试执行器 |
 | **报文视图配置** | `config\can_view.json` | 列显隐、时间类型、过滤条件、行数上限…全部可持久化 |
@@ -106,7 +106,7 @@ DBC 按信号改值、UDS 刷写执行器、总线负载/速率等）。
 
 | 能力 | ZCANPRO | ArcticFarmer（本轮前） | 本轮处理 |
 |---|---|---|---|
-| 设备管理 / 多数据源 | 设备类型 + 索引 / 网络设备 | 串口 / TCP / 回放 / **ZLG USBCAN-II** | — |
+| 设备管理 / 多数据源 | 设备类型 + 索引 / 网络设备 | 串口 / TCP / 回放 / **VCI 兼容卡** | — |
 | 报文表格 + 过滤 + 分类 | ✅（列显隐/时间 4 种/周期列） | 表格 + 行内过滤 + 分类换底色 | ✅ **第五轮：显示设置**（时间 绝对/相对首帧/增量 + 列显隐 + 周期列，localStorage 持久化） |
 | 发送单帧 | ✅ 多种发送模式 | ✅ CAN / K 线 | — |
 | **定时发送 / 发送列表** | ✅ 逐条周期、次数、失败策略 | ❌ 只有单发 | ✅ **本轮：定时发送列表**（逐条启停/删除/次数） |

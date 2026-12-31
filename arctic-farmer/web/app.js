@@ -752,7 +752,7 @@ async function toggleRawRecord() {
     return;
   }
   const def = 'arcticfarmer-raw-' + new Date().toISOString().replace(/[:.]/g, '-') + '.bin';
-  const input = prompt('录制原始 SLIP 字节流到文件（同名会被覆盖；ZLG 数据源不录）：', def);
+  const input = prompt('录制原始 SLIP 字节流到文件（同名会被覆盖；VCI 兼容卡数据源不录）：', def);
   if (input === null) return;
   const path = input.trim();
   if (!path) { toast('保存路径不能为空'); return; }
@@ -967,7 +967,7 @@ function buildDevicePane(pane) {
         '<label>类型</label>' +
         '<select class="pb-select ds-kind">' +
           '<option value="serial">串口</option>' +
-          '<option value="zlg">USBCAN-II（ZLG 驱动）</option>' +
+          '<option value="vci">VCI 兼容卡（USB-CAN）</option>' +
           '<option value="tcp">TCP</option>' +
           '<option value="file">文件回放</option>' +
         '</select>' +
@@ -983,7 +983,7 @@ function buildDevicePane(pane) {
         '</span>' +
         '<span class="ds-t hidden"><input class="tx w180 ds-addr" value="192.168.4.1:9000"></span>' +
         '<span class="ds-f hidden"><input class="tx w220 ds-path" placeholder="capture.bin"></span>' +
-        '<span class="ds-zlg hidden"><span class="fhint">需本机已装 ZLG USBCAN-II 驱动（ControlCAN.dll）；CAN1/CAN2 对应两个通道，J1939 / UDS 可用，无 ADC 与 K 线</span></span>' +
+        '<span class="ds-vci hidden"><span class="fhint">需本机有 VCI 兼容驱动库（vci_dll.dll 或原名 ControlCAN.dll，放 exe 同目录或 vci/）；CAN1/CAN2 对应两个通道，J1939 / UDS 可用，无 ADC 与 K 线</span></span>' +
       '</div>' +
       '<div class="frow">' +
         '<button class="pb-btn ds-conn">连接</button>' +
@@ -1077,7 +1077,7 @@ function buildDevicePane(pane) {
     q('.ds-s').classList.toggle('hidden', k !== 'serial');
     q('.ds-t').classList.toggle('hidden', k !== 'tcp');
     q('.ds-f').classList.toggle('hidden', k !== 'file');
-    q('.ds-zlg').classList.toggle('hidden', k !== 'zlg');
+    q('.ds-vci').classList.toggle('hidden', k !== 'vci');
   });
 
   q('.ds-refresh').addEventListener('click', () => refreshPortsInto(pane));
@@ -1091,13 +1091,13 @@ function buildDevicePane(pane) {
       baud = +q('.ds-baud').value || 921600;
     } else if (kind === 'tcp') {
       target = q('.ds-addr').value.trim();
-    } else if (kind === 'zlg') {
+    } else if (kind === 'vci') {
       target = '';
       baud = 0;
     } else {
       target = q('.ds-path').value.trim();
     }
-    if (kind !== 'zlg' && !target) { toast('请先填写数据源'); return; }
+    if (kind !== 'vci' && !target) { toast('请先填写数据源'); return; }
     try {
       const desc = await invoke('connect', { kind, target, baud });
       jsT0 = Date.now();
@@ -1253,7 +1253,7 @@ function renderDevList(pane) {
       '<span class="di-id">#' + d.id + (d.active ? ' ●' : '') + '</span>' +
       '<span class="di-desc">' + esc(d.desc) + '</span>' +
       (d.replay ? '<span class="fhint">回放</span>' : '') +
-      (d.zlg ? '<span class="fhint">ZLG</span>' : '') +
+      (d.vci ? '<span class="fhint">VCI</span>' : '') +
       (d.active ? '' : '<button class="pb-btn di-use">设为活动</button>') +
       '<button class="pb-btn di-disc">断开</button>';
     const use = row.querySelector('.di-use');

@@ -4,9 +4,9 @@
 //! - `File`：读一个抓好的 SLIP 字节流文件，一次性喂给 [`Session`]（回放）
 //! - `Tcp`：连 ESP32-C3 的透传端口，非阻塞读（实时）
 //! - `Serial`：串口（USB-TTL 飞线接 USART2，或以后的 USB CDC 虚拟串口）
-//! - `Zlg`：ZLG USBCAN-II（`ControlCAN.dll` 直连 CAN 总线）——
+//! - `Vci`：VCI 兼容 CAN 卡（`ControlCAN.dll` 直连 CAN 总线）——
 //!   这一路**没有 SLIP / link 层**，上行是 CAN 帧（走 `Session::feed_can`），
-//!   下行是 `VCI_Transmit`，见 [`crate::zlgcan`]。
+//!   下行是 `VCI_Transmit`，见 [`crate::vci`]。
 //!
 //! ⚠️ 别把 **USART2（921600）** 当成 PC 口：它是 STM32 ↔ ESP32 的**内部**串口，
 //! PC 直连板子走的是 Type-C → U10 → STM32 USB（PA11/PA12，CDC），
@@ -14,7 +14,7 @@
 //! 1. 文件回放（离线）；
 //! 2. TCP（ESP32 WiFi 固件，需先烧 ESP32）；
 //! 3. USB-TTL 飞线接 USART2（921600）——抓包 / 注入；
-//! 4. ZLG USBCAN-II（板子还没到货时的替代硬件）。
+//! 4. VCI 兼容 CAN 卡（板子还没到货时的替代硬件）。
 //!
 //! `Transport` 只负责「字节进 / 字节出」，协议状态机在 [`Session`]。
 //! 以后加 BLE 桥只需要再写一个枚举分支，UI 一行不用改。
@@ -29,7 +29,7 @@ use std::time::Duration;
 use serialport::SerialPort;
 use vci_core::can::CanFrame;
 
-use crate::zlgcan::ZlgCan;
+use crate::vci::VciCan;
 
 /// 数据源 / 数据去向。
 pub enum Transport {
@@ -52,10 +52,10 @@ pub enum Transport {
         /// `serialport` 的串口对象（读超时 5 ms）。
         port: Box<dyn SerialPort>,
     },
-    /// ZLG USBCAN-II：经 `ControlCAN.dll` 直连 CAN 总线（无 SLIP / link 层）。
-    Zlg {
+    /// VCI 兼容 CAN 卡：经 `ControlCAN.dll` 直连 CAN 总线（无 SLIP / link 层）。
+    Vci {
         /// 已打开的设备（双通道）。
-        dev: ZlgCan,
+        dev: VciCan,
     },
 }
 
@@ -93,55 +93,55 @@ impl Transport {
         matches!(self, Transport::File { .. })
     }
 
-    /// 打开 ZLG USBCAN-II（`bps` = [CAN1, CAN2]）。
-    pub fn zlg(bps: [u32; 2]) -> Result<Self, String> {
-        let dev = ZlgCan::open(bps)?;
-        Ok(Transport::Zlg { dev })
+    /// 打开 VCI 兼容卡（`bps` = [CAN1, CAN2]）。
+    pub fn vci(bps: [u32; 2]) -> Result<Self, String> {
+        let dev = VciCan::open(bps)?;
+        Ok(Transport::Vci { dev })
     }
 
-    /// 是不是 ZLG USBCAN-II 数据源（决定 `poll` 走 CAN 帧分支还是字节流分支）。
-    pub fn is_zlg(&self) -> bool {
-        matches!(self, Transport::Zlg { .. })
+    /// 是不是 VCI 兼容卡数据源（决定 `poll` 走 CAN 帧分支还是字节流分支）。
+    pub fn is_vci(&self) -> bool {
+        matches!(self, Transport::Vci { .. })
     }
 
-    /// 板卡信息（只有 ZLG 有）。
-    pub fn zlg_info(&self) -> Option<&str> {
+    /// 板卡信息（只有 VCI 兼容卡有）。
+    pub fn vci_info(&self) -> Option<&str> {
         match self {
-            Transport::Zlg { dev } => Some(dev.info()),
+            Transport::Vci { dev } => Some(dev.info()),
             _ => None,
         }
     }
 
-    /// ZLG：取走已到达的 CAN 帧（非 ZLG 返回空）。
-    pub fn zlg_poll(&mut self) -> Vec<(u8, CanFrame)> {
+    /// VCI：取走已到达的 CAN 帧（非 VCI 返回空）。
+    pub fn vci_poll(&mut self) -> Vec<(u8, CanFrame)> {
         match self {
-            Transport::Zlg { dev } => dev.receive(),
+            Transport::Vci { dev } => dev.receive(),
             _ => Vec::new(),
         }
     }
 
-    /// ZLG：发一帧 CAN。
-    pub fn zlg_send(&mut self, bus: u8, frame: &CanFrame) -> io::Result<()> {
+    /// VCI：发一帧 CAN。
+    pub fn vci_send(&mut self, bus: u8, frame: &CanFrame) -> io::Result<()> {
         match self {
-            Transport::Zlg { dev } => dev
+            Transport::Vci { dev } => dev
                 .transmit(bus, frame)
                 .map_err(|e| io::Error::new(io::ErrorKind::Other, e)),
             _ => Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "当前数据源不是 USBCAN-II",
+                "当前数据源不是 VCI 兼容卡",
             )),
         }
     }
 
-    /// ZLG：改某通道波特率。
-    pub fn zlg_set_bitrate(&mut self, bus: u8, bps: u32) -> io::Result<()> {
+    /// VCI：改某通道波特率。
+    pub fn vci_set_bitrate(&mut self, bus: u8, bps: u32) -> io::Result<()> {
         match self {
-            Transport::Zlg { dev } => dev
+            Transport::Vci { dev } => dev
                 .set_bitrate(bus, bps)
                 .map_err(|e| io::Error::new(io::ErrorKind::Other, e)),
             _ => Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "当前数据源不是 USBCAN-II",
+                "当前数据源不是 VCI 兼容卡",
             )),
         }
     }
@@ -171,8 +171,8 @@ impl Transport {
                 Err(e) if e.kind() == io::ErrorKind::TimedOut => Ok(0),
                 Err(e) => Err(e),
             },
-            // ZLG 不走字节流：`poll` 已按 `is_zlg()` 分流到 `zlg_poll()`
-            Transport::Zlg { .. } => Ok(0),
+            // VCI 不走字节流：`poll` 已按 `is_vci()` 分流到 `vci_poll()`
+            Transport::Vci { .. } => Ok(0),
         }
     }
 
@@ -189,9 +189,9 @@ impl Transport {
                 stream.write_all(bytes)
             }
             Transport::Serial { port } => port.write_all(bytes),
-            Transport::Zlg { .. } => Err(io::Error::new(
+            Transport::Vci { .. } => Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "USBCAN-II 请走 zlg_send（无 link 协议层）",
+                "VCI 兼容卡请走 vci_send（无 link 协议层）",
             )),
         }
     }

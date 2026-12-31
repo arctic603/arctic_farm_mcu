@@ -12,11 +12,11 @@ arctic-farmer/
 ├── build.rs            # tauri_build::build()
 ├── tauri.conf.json     # 窗口 1320x860，frontendDist = ./web
 ├── icons/              # 32/128/256 PNG + icon.ico（Tauri 必须的文件）
-├── zlg/                # ZLG ControlCAN 运行时（x64）：ControlCAN.dll + kerneldlls/
+├── vci/                # VCI 兼容驱动库（x64，不入库）：ControlCAN.dll + kerneldlls/
 ├── src/
 │   ├── main.rs         # Tauri command + Event→Row 折算 + DM1 摘要 + UDS 事务 / 一键诊断
-│   ├── transport.rs    # 字节通道：文件回放 / TCP / 串口（921600）/ USBCAN-II
-│   └── zlgcan.rs       # ZLG USBCAN-II（ControlCAN.dll）FFI：打开 / 收发 / 改波特率
+│   ├── transport.rs    # 字节通道：文件回放 / TCP / 串口（921600）/ VCI 兼容卡
+│   └── vci.rs          # VCI 兼容卡（ControlCAN.dll）FFI：打开 / 收发 / 改波特率
 └── web/                # 静态前端（index.html / style.css / app.js）
 ```
 
@@ -38,12 +38,12 @@ cargo run -p arctic-farmer -j 1
 | **串口** | USB-TTL 飞线接 USART2（921600 8N1），或以后的 USB CDC 虚拟串口 | ✅ |
 | **TCP** | ESP32-C3 WiFi 透传（默认 `192.168.4.1:9000`，按实际改） | ✅ |
 | **文件回放** | 抓好的 SLIP 字节流 `.bin` | ❌ |
-| **USBCAN-II（ZLG 驱动）** | 经 `ControlCAN.dll` 直连 CAN 总线，板子还没到货时的替代硬件（见下） | ✅ 仅 CAN |
+| **VCI 兼容卡** | 经旧版 VCI 接口驱动库（`ControlCAN.dll`）直连 CAN 总线，板子还没到货时的替代硬件（见下） | ✅ 仅 CAN |
 
-### USBCAN-II / ZLG 兼容设备
+### VCI 兼容卡（USB-CAN）
 
-- 走 **ControlCAN.dll**（ZLG USBCAN-II 二次开发库 x64）：`VCI_OpenDevice(4, 0, 0)`
-  → `VCI_InitCAN` + `VCI_StartCAN`（通道 0/1 = CAN1/CAN2，全通滤波）
+- 走旧版 **VCI 接口**驱动库（文件名 `ControlCAN.dll`，x64，第三方版权件**不入库**，需自备）：
+  `VCI_OpenDevice(4, 0, 0)` → `VCI_InitCAN` + `VCI_StartCAN`（通道 0/1 = CAN1/CAN2，全通滤波）
   → `VCI_Transmit` / `VCI_Receive`。
 - 上行 CAN 帧走 `Session::feed_can()`，与串口/TCP 的 `CAN_FRAME` 路径**共用**全部解析：
   J1939（EEC1/ET1/CCVS1/LFE1/DM1…）、ISO-TP 与自动流控、UDS 事务 / 一键诊断。
@@ -51,14 +51,18 @@ cargo run -p arctic-farmer -j 1
   `claim_address`（自己拼 `0x18EEFF00 | sa` 的地址声明帧）都能用。
 - **不支持**：K 线（`set_kline_baud` / `send_kline` 返回明确错误）、PING/软件复位（无意义）、
   ADC 电池电压（仪表显示 `—`）。`poll` 的 CRC/SLIP 计数恒 0。
-- DLL 查找顺序：环境变量 `ARCTIC_ZLG_DLL` → exe 同目录 `ControlCAN.dll` →
-  `arctic-farmer/zlg/ControlCAN.dll` → `ControlCAN.dll`（系统 PATH/System32）。
-  `zlg/` 里放的是 x64 版的 `ControlCAN.dll`、`kerneldlls/kerneldll.ini`、`kerneldlls/USBCAN.dll`。
-  它们是第三方专有运行时，**不入 git 仓库**（已在 `.gitignore` 忽略）；clone 下来后从
-  ZLG USBCAN-II 安装包拷回 `zlg/` 即可，或用 `ARCTIC_ZLG_DLL` 指向本机任意一份。
+- 驱动库查找顺序（按优先级）：
+  1. 环境变量 `ARCTIC_VCI_DLL`（任意路径 / 任意文件名）；
+  2. exe 同目录的 `vci_dll.dll` 或 `ControlCAN.dll`；
+  3. 仓库 `arctic-farmer/vci/` 下的 `vci_dll.dll` 或 `ControlCAN.dll`
+     （开发时 exe 在 `target/debug|release`，上两级即仓库根）；
+  4. 当前目录的 `arctic-farmer/vci/`、`vci/`；
+  5. 系统 PATH / System32。
+  驱动库可原样用 `ControlCAN.dll`，也可改名为中立的 `vci_dll.dll` 存放（两者都认，改名优先）。
+  `vci/` 里另有 `kerneldlls/kerneldll.ini`、`kerneldlls/USBCAN.dll`（内核 DLL，由驱动库自己加载）。
 - 初始波特率两通道都是 250k（J1939 默认）；要跑 500k 的 UDS ECU，连上后在
   「设备管理 → CAN 通道波特率」里把 CAN1 改成 500k 即可（会重开设备生效）。
-- 设备类型固定 `VCI_USBCAN2 = 4`（USBCAN-II / II+ / 兼容机）；设备索引固定 0（一次一台）。
+- 设备类型固定旧版 VCI 接口的 `4`（双通道 USB-CAN 兼容卡）；设备索引固定 0（一次一台）。
 
 ⚠️ 别把 USART2 当成 PC 口：它是 STM32 ↔ ESP32 的**内部**串口。PC 直连 Type-C 走
 PA11/PA12 的 USB CDC，但 `vci-fw` 目前**没有实现 USB CDC**（见 `docs/PROTOCOLS.md`）。
@@ -75,11 +79,11 @@ PA11/PA12 的 USB CDC，但 `vci-fw` 目前**没有实现 USB CDC**（见 `docs/
 - **ISO-TP 发送选项**：29 位寻址（`0x18DAxxF1` / `0x18DAF1xx`，扩展帧）、STmin 强制覆盖（留空跟随 ECU 流控帧）、帧尾填充 `0xCC` / `0x00`
 - **数据流监控视图**：维护一个 DID 轮询表 —— 每条自定 DID / 周期（≥20 ms）；后台空闲时到期自动发 `0x22`，表格显示 `DID / 名称 / 周期 / 状态 / ON / 值(hex) / 文本 / 次数 / 变化`；值变化时行琥珀色高亮约 1.5 s；可逐条启停 / 删除 / 全部停止 / 清空；负响应或超时在「状态」列红字显示 NRC；常见 DID 自动带名称（F190 VIN、F187 备件号、F191 硬件版本…），未知不猜
 - **故障汇总视图**：J1939 DM1（当前）/ DM2（历史）按 `SA + PGN + SPN + FMI + OC + CM` 去重累计 —— `SA / 来源 / SPN / 名称 / FMI / 故障模式 / OC / 次数 / 最近`；可清空（UDS 故障码仍在「UDS 诊断」视图）
-- **视图工具条**：**实时保存**（后台线程把之后产生的每一行追加写进 CSV，UTF-8 BOM + CRLF；写盘失败自动停并在报文表报错）/ **原始流**（录制串口/TCP 的原始 SLIP 字节流到 `.bin`，可给「文件回放」用；ZLG 无 SLIP 不录）/ 保存（把当前表格导出 CSV）/ 清空 / 暂停 / 分类显示 / 显示设置
+- **视图工具条**：**实时保存**（后台线程把之后产生的每一行追加写进 CSV，UTF-8 BOM + CRLF；写盘失败自动停并在报文表报错）/ **原始流**（录制串口/TCP 的原始 SLIP 字节流到 `.bin`，可给「文件回放」用；VCI 兼容卡无 SLIP 不录）/ 保存（把当前表格导出 CSV）/ 清空 / 暂停 / 分类显示 / 显示设置
 - **发送数据视图**：CAN1 / CAN2、标准·扩展、帧 ID、数据；UDS `10 01` 与 J1939 请求预设；最近发送回填；**K 线发送（预留）**
 - **定时发送（周期帧）**：发送视图里维护一个列表 —— 每条自定总线 / 帧 ID / 标准·扩展 / 数据 / 周期（≥20 ms）/ 次数（`-1` = 一直发）/ 失败策略（失败即停用 或 失败后继续重试）；逐条「停止 / 启动 / 删除」；每拍一次 poll 最多发一帧（掉拍不补发）；发送成功会在报文表出现 `Tx` 行（备注「定时」）
 - **K 线（预留）**：硬件 V1.4 支持（U5 是 DNP，焊上 L9637D 即可用）。设备管理可设 K 线波特率（4800 / 9600 / 10400 / 38400 / 57600 / 115200，固件默认 9600）；发送数据里可按 hex 发 K 线帧（≤64 字节）；K 线帧在 CAN 视图里以「K线」类型显示；仪表底部有「K 线 ECU 数据」预留区（波特率 / 收到帧数 / 最近一帧）。KWP2000 / KWP1281 数据流（转速 / 水温等）解析待接入
-- **设备管理视图**：串口枚举与波特率、TCP、文件回放、USBCAN-II（ZLG 驱动）；**已连接设备列表（多设备：多次连接叠加，可「设为活动 / 断开」，命令发给活动设备）**；CAN1/CAN2 波特率 9 档；J1939 地址声明；PING / 复位；**UDS 事务**（超时 / `0x78` 延长 / P2 / P2* / 在线保活）；**ISO-TP 发送选项**；**DBC 信号库加载 / 卸载**；ADC 显示
+- **设备管理视图**：串口枚举与波特率、TCP、文件回放、VCI 兼容卡；**已连接设备列表（多设备：多次连接叠加，可「设为活动 / 断开」，命令发给活动设备）**；CAN1/CAN2 波特率 9 档；J1939 地址声明；PING / 复位；**UDS 事务**（超时 / `0x78` 延长 / P2 / P2* / 在线保活）；**ISO-TP 发送选项**；**DBC 信号库加载 / 卸载**；ADC 显示
 - **主题**：默认日间；`设置&帮助 → 切换 夜间 / 日间`，选择记在 `localStorage`（`af-theme`）
 - **状态栏**：`显示错误信息` 复选（控制 CAN 视图是否显示错误行）+ **速率（帧/秒）** + 接收 / 发送 / 错误帧计数 + 连接状态
 
@@ -104,7 +108,7 @@ PA11/PA12 的 USB CDC，但 `vci-fw` 目前**没有实现 USB CDC**（见 `docs/
 | 命令 | 参数 | 说明 |
 |---|---|---|
 | `list_ports` | — | 枚举本机串口 `Vec<String>` |
-| `connect` | `kind` `target` `baud` | `kind` = `serial` / `tcp` / `file` / `zlg`；**可多次连接叠加多台设备**，新连的设为活动设备 |
+| `connect` | `kind` `target` `baud` | `kind` = `serial` / `tcp` / `file` / `vci`；**可多次连接叠加多台设备**，新连的设为活动设备 |
 | `disconnect` | `devId`? | 缺省断当前活动设备；断开后活动设备落到剩下的最后一台 |
 | `select_device` | `devId` | 切换活动设备（之后命令发它） |
 | `poll` | — | 遍历所有设备读一批字节 → 事件折算成表格行（前端 20ms 一次） |

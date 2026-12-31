@@ -11,7 +11,7 @@
 ### A1
 
 - [x] **A1.1 原始 SLIP 字节流录制（回放闭环）**
-  - `raw_start(path)` / `raw_stop()`：串口 / TCP 的原始读入字节写 `.bin`（回放文件本身不再录；ZLG 无 SLIP 不录）
+  - `raw_start(path)` / `raw_stop()`：串口 / TCP 的原始读入字节写 `.bin`（回放文件本身不再录；VCI 兼容卡无 SLIP 不录）
   - CAN 视图工具条加「原始流」按钮（录制中变「停止原始流」）；`poll` 返回 `rawRecording` / `rawBytes`
 - [x] **A1.2 周期发送改进：失败策略 + UDS 保活**
   - `periodic_add` 增 `failContinue`（失败重试 / 失败即停用），定时列表显示策略
@@ -110,5 +110,5 @@
 - [x] 实时保存 CSV（`record_start/record_stop`，后台线程）
 - [x] CAN / J1939 视图显示设置（绝对/相对首帧/增量时间、周期列、列显隐、列宽，`af-view` 持久化）
 - [x] 定时发送（周期帧）列表、UDS 原始请求、状态栏速率
-- [x] USBCAN-II（ZLG `ControlCAN.dll`）数据源、串口 / TCP / 文件回放数据源
+- [x] VCI 兼容卡（旧版 VCI 接口驱动库 `ControlCAN.dll`）数据源、串口 / TCP / 文件回放数据源
 - [x] 主题（日间 / 夜间）、多视图 MDI 界面、K 线预留（V1.4 U5 为 DNP）
