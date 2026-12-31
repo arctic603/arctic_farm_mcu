@@ -74,3 +74,24 @@ hardware/pcb/Arctic603_Slim_*.html
 **/fab/_gerber_new/
 **/fab/*.bak.csv
 **/fab/*_drc*.rpt
+
+# ==== 上传 GitHub 前补充（2026-12-31）====
+# IDE 本地配置（RustRover / IntelliJ）
+.idea/
+*.iml
+# 工具运行状态（会话页缓存）
+/.omc/
+/.cookie-storage/
+# 工具审计日志（与项目无关）
+/logs/
+# Tauri 2 构建自动生成的 schema（每次 cargo build 重新生成）
+/arctic-farmer/gen/
+# ZLG 专有运行时（ControlCAN.dll / USBCAN.dll，第三方版权件不入库）
+# 本地保留 zlg/ 即可正常编译运行；clone 后需从 ZLG USBCAN-II 安装包自备
+/arctic-farmer/zlg/
+# 硬件旧稿归档（本地保留，不入库）
+hardware/_archive_*/
+# 3D 渲染单图的 base64 查看页（体积大、可重新生成；图集 HTML 仍入库）
+hardware/pcb/**/*.png.html
+# 一次性分析脚本（写死了本机 cargo registry 路径）
+tools/adc_ir.py
