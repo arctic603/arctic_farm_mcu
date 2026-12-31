@@ -17,6 +17,8 @@ path = "src/main.rs"
 # 或者把抓到的原始字节存成文件再回放开），
 # 这样这个工具在 CI 里也能跑，不会因为少了串口驱动编不过。
 vci-core = { workspace = true }
+# 会话层（纯 Rust、无 IO 依赖）：复用 UDS 解析 / J1939 PGN 名 / 信号换算来做 DM1 与 UDS 摘要。
+vci-bridge = { workspace = true }
 
 # 注意：这里**不能**写 [profile.release]。cargo 只读工作区根的 profile，
 # 成员里写的会被静默忽略。统一的优化配置见仓库根 Cargo.toml。
