@@ -120,7 +120,7 @@
   </div>
   <div class="card d">
     <div class="t">线 D · 6 针 Deutsch</div>
-    <div class="d">老车 J1587 / J1708<br>只有 6P 口时用<br><b>选备</b></div>
+    <div class="d">老车 J1587 / J1708<br><b>V1.4 取消</b>（板子已无此通路）<br><s>选备</s></div>
   </div>
 </div>
 
@@ -188,13 +188,13 @@
     <text x="261" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U3 TJA1051</text>
     <text x="261" y="184" font-size="12" text-anchor="middle" fill="#5b6472">CANEX</text>
 
-    <rect x="356" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
-    <text x="431" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U4 SN65HVD1782</text>
-    <text x="431" y="184" font-size="12" text-anchor="middle" fill="#5b6472">J1708 9600</text>
+    <rect x="356" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="431" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#9aa3ad">U4 已删除</text>
+    <text x="431" y="184" font-size="12" text-anchor="middle" fill="#b3bac2">V1.4 移除 J1708</text>
 
-    <rect x="526" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1"/>
-    <text x="601" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U5 L9637D</text>
-    <text x="601" y="184" font-size="12" text-anchor="middle" fill="#5b6472">K 线 4800</text>
+    <rect x="526" y="142" width="150" height="56" rx="7" fill="#f4f6f8" stroke="#c9ced6" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="601" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#9aa3ad">U5 L9637D</text>
+    <text x="601" y="184" font-size="12" text-anchor="middle" fill="#b3bac2">K 线（DNP 不贴）</text>
 
     <rect x="696" y="142" width="168" height="56" rx="7" fill="#e8f0fd" stroke="#1565c0" stroke-width="1"/>
     <text x="780" y="164" font-size="12.5" font-weight="600" text-anchor="middle" fill="#16181d">U9 ESP32-C3</text>
@@ -414,8 +414,8 @@
     <tr><td><b>C</b></td><td>J1939 CAN_H</td><td><b>6</b></td><td>ISO15765 CAN_H</td><td class="mono">J1939_CANH</td></tr>
     <tr><td><b>D</b></td><td>J1939 CAN_L</td><td><b>14</b></td><td>ISO15765 CAN_L</td><td class="mono">J1939_CANL</td></tr>
     <tr><td><b>E</b></td><td>CAN 屏蔽</td><td>—</td><td>不接（或单端接 16P 外壳）</td><td class="mono">—</td></tr>
-    <tr><td><b>F</b></td><td>J1708 数据 +</td><td><b>1</b></td><td>OEM 自定义</td><td class="mono">J1708_P</td></tr>
-    <tr><td><b>G</b></td><td>J1708 数据 −</td><td><b>8</b></td><td>OEM 自定义</td><td class="mono">J1708_N</td></tr>
+    <tr><td><b>F</b></td><td>J1708 数据 +</td><td><b>1</b></td><td>OEM 自定义</td><td class="mono">不接（V1.4）</td></tr>
+    <tr><td><b>G</b></td><td>J1708 数据 −</td><td><b>8</b></td><td>OEM 自定义</td><td class="mono">不接（V1.4）</td></tr>
     <tr><td><b>H</b></td><td>第二路 CAN 高（OEM）</td><td><b>3</b></td><td>OEM 自定义</td><td class="mono">CANEX_CANH</td></tr>
     <tr><td><b>J</b></td><td>第二路 CAN 低（OEM）</td><td><b>11</b></td><td>OEM 自定义</td><td class="mono">CANEX_CANL</td></tr>
   </tbody>
@@ -423,8 +423,14 @@
 
 <div class="note">
   <b>E 针（屏蔽）怎么处理？</b>
-  屏蔽层<b>只在一端接地</b>，接在板子这一侧。两端都接地会形成地环路，J1708 那种单端信号最容易被它搞出误码。
+  屏蔽层<b>只在一端接地</b>，接在板子这一侧。两端都接地会形成地环路，CAN 差分信号最容易被它搞出误码。
   如果车上屏蔽层是悬空的，直接剪掉包好就行。
+</div>
+
+<div class="warn">
+  <b>V1.4 起 F / G 不用接。</b>
+  板子的 J1708 链路已整条移除（U4 不贴装，OBD pin 1 / pin 8 焊盘保留但无网络）。
+  转接线只做 C/D（CAN1）、H/J（CAN2）、A/B（电源）就够了。
 </div>
 
 <h3>买线时最容易踩的坑</h3>
@@ -432,7 +438,7 @@
   <li><b>公母搞反。</b>车上 9 针绝大多数是<b>公针</b>（针脚露在外面），所以线要选<b>母头</b>（孔）。买回来先看车上的座子：有针就买母头线，有孔就买公头线。9 针 Deutsch 有螺纹锁环，公母插不进去，不会硬怼坏，但会让人怀疑人生。</li>
   <li><b>Type 1 / Type 2 键位不同。</b>黑色 = Type 1（250 kbps），绿色 = Type 2（500 kbps）。电气定义完全一样，但<b>防呆键位不同，插不进去</b>。看塑料嵌件颜色买。</li>
   <li><b>便宜线只接 CAN。</b>很多 9 元店线只把 C/D 接通，F/G/H/J 全悬空。老车上这就是「看得见发动机、看不见变速箱」。买之前问客服要针脚定义图。</li>
-  <li><b>6 针 Deutsch 老车。</b>9 针普及之前是 6 针（J1587/J1708），很多老拖拉机只有 6 针。见第六节。</li>
+  <li><b>6 针 Deutsch 老车。</b>9 针普及之前是 6 针（J1587/J1708）。<b>V1.4 已移除 J1708 链路，这根线不需要了</b>，见第六节。</li>
 </ul>
 
 <h2>五、线 C：120Ω 终端棒（台架专用）</h2>
@@ -509,22 +515,27 @@
   </tbody>
 </table>
 
-<h2>六、线 D：6 针 Deutsch（老车 J1587 / J1708）</h2>
+<h2>六、~~线 D：6 针 Deutsch（老车 J1587 / J1708）~~ —— V1.4 取消</h2>
 
-<p>9 针普及之前，商用车诊断口是圆形 <b>6 针 Deutsch</b>，只走 J1587/J1708 两线对，<b>不带电源</b>。老拖拉机上很常见。</p>
+<div class="warn">
+  <b>V1.4 起不再需要这根线。</b>
+  板子的 J1708 链路已整条移除（U4 <span class="mono">SN65HVD1782</span> 不贴装，
+  OBD pin 1 / pin 8 焊盘保留但无网络），接上也没有任何数据。
+</div>
+
+<p>9 针普及之前，商用车诊断口是圆形 <b>6 针 Deutsch</b>，只走 J1587/J1708 两线对，<b>不带电源</b>。若以后要恢复 J1708，需重新贴 U4 并改固件，届时再按下面的针位接线。</p>
 
 <table>
   <thead><tr><th style="width:16%">6P 针位</th><th style="width:34%">功能</th><th style="width:16%">16P 针</th><th>板内网络</th></tr></thead>
   <tbody>
-    <tr><td><b>A</b></td><td>J1708 / J1587 数据 +</td><td><b>1</b></td><td class="mono">J1708_P</td></tr>
-    <tr><td><b>B</b></td><td>J1708 / J1587 数据 −</td><td><b>8</b></td><td class="mono">J1708_N</td></tr>
+    <tr><td><b>A</b></td><td>J1708 / J1587 数据 +</td><td><b>1</b></td><td class="mono">~~J1708_P~~</td></tr>
+    <tr><td><b>B</b></td><td>J1708 / J1587 数据 −</td><td><b>8</b></td><td class="mono">~~J1708_N~~</td></tr>
     <tr><td>C / D / E / F</td><td>OEM 自定义（多数悬空）</td><td>—</td><td class="mono">—</td></tr>
   </tbody>
 </table>
 
 <div class="warn">
   <b>6 针口不带电。</b>插上去板子不会开机，必须同时用<b>线 A</b> 从电瓶取电。
-  两根线一起用：线 A 负责供电，线 D 负责数据。
 </div>
 
 <h2>七、通电前检查（万用表流程）</h2>
@@ -537,7 +548,7 @@
     <tr><td>1</td><td>16P 母座 pin 4 ↔ pin 5</td><td>通（&lt; 1Ω）</td><td>线没接好</td></tr>
     <tr><td>2</td><td>pin 16 ↔ pin 4（断电状态）</td><td><b>开路</b>，不能短路</td><td>短路 → 查红线有没有搭铁</td></tr>
     <tr><td>3</td><td>pin 6 ↔ pin 14（不插终端棒时）</td><td>车上 ≈ 60Ω；台架空载 = 开路</td><td>0Ω = 总线短路；开路且车上 = 缺终端</td></tr>
-    <tr><td>4</td><td>pin 1 ↔ pin 8（J1708 对）</td><td>车上几十~几百 Ω</td><td>0Ω = 短路</td></tr>
+    <tr><td>4</td><td>pin 1 ↔ pin 8（J1708 对）</td><td><b>V1.4 不接</b>，两端都应开路</td><td>有导通说明线接错了</td></tr>
     <tr><td>5</td><td>pin 3 ↔ pin 11（CANEX 对）</td><td>看车，通常 60Ω 或开路</td><td>—</td></tr>
     <tr><td>6</td><td>电瓶空载电压</td><td>12V 车 12.6V；24V 车 25.2V</td><td>低于 10V / 22V 先充电</td></tr>
     <tr><td>7</td><td><b>上电后</b> pin 16 ↔ pin 4</td><td>12V 车 ≈ 12V；24V 车 ≈ 24V</td><td>0V = 保险丝断或夹子没夹紧</td></tr>
@@ -560,8 +571,8 @@
     <tr><td>能上电，CAN 收不到帧</td><td>R1/R2 贴了 120Ω，总线变成 40Ω</td><td>量 C–D 电阻，不是 60Ω 就拆终端</td></tr>
     <tr><td>能上电，CAN 收不到帧</td><td>波特率不对（J1939 是 250k，不是 500k）</td><td>先试 250k</td></tr>
     <tr><td>能上电，CAN 收不到帧</td><td>车上 ECU 被拆光，总线本来就没数据</td><td>量 C–D 是不是 60Ω；是 60Ω 但没帧 = 真没数据</td></tr>
-    <tr><td>J1708 收不到</td><td>9P 转接线只接了 C/D，F/G 悬空</td><td>换一根全针脚直通的线</td></tr>
-    <tr><td>K 线收不到</td><td>车上没有 K 线，或 K 线被剪断</td><td>量 pin 7 对地电压，应该有 12/24V 上拉</td></tr>
+    <tr><td>~~J1708 收不到~~</td><td><b>V1.4 已移除 J1708 链路</b>，无此功能</td><td>—</td></tr>
+    <tr><td>K 线收不到</td><td><b>U5 是 DNP 不贴装</b>，或车上没有 K 线</td><td>需先手焊 U5；焊了再量 pin 7 对地电压</td></tr>
     <tr><td>数据时好时坏</td><td>9P 座子氧化 / 母端张口</td><td>晃动线束同时看连接状态；清干净抹绝缘脂</td></tr>
   </tbody>
 </table>

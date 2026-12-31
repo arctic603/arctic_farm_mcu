@@ -1,4 +1,15 @@
-# Arctic603 V1.3 — 非道路/商用车诊断 VCI（拖拉机四协议 · USB 隔离 · Type-C DFU 烧写）
+# Arctic603-S V1.4 — 非道路/商用车诊断 VCI（拖拉机三协议 · USB 隔离 · Type-C DFU 烧写）
+
+> **V1.4 相对 V1.3 的改动（一句话版）**：**删掉 J1708 整条链路** —— 农机现场基本没有 J1708 设备，这条链路纯属占用板面与 BOM。U4 `SN65HVD1782` 不再贴装，U1 的 pin 22/23/24/29/30 改空脚，J1 的 pin 1 / pin 8 焊盘保留但不接网络；顺带修正 U9 的 BOM 料号为 `ESP32-C3-WROOM-02U-N4`（C2926676），并把丝印版本号改成 `Arctic603-S V1.4`。
+> 投板包在 `hardware/_archive_20261229/_v14_out/`（Gerber + BOM + CPL + 下单引导）。
+>
+> **V1.4 一并包含的裁剪**：PC5 按键取消（板上无 SW1）、8 路总线电压分压取消（ADC 只剩 3 路）、U5（L9637D）DNP 不贴装。
+>
+> **固件侧同步**：J1708 在固件、协议核心、上位机桥接层三处一起删除（`vci_core::j1708` 模块、`link::msg::J1708_FRAME`、`link::cmd::SET_J1708_ENABLE` / `TX_J1708`、`link::Status.j1708_rx` 全部移除），`Status` 载荷从 27 字节缩短为 **23 字节**。详见 [`docs/HOST_PROTOCOL.md`](docs/HOST_PROTOCOL.md) §3.6。
+
+---
+
+# Arctic603 V1.3（历史版本）— 非道路/商用车诊断 VCI（拖拉机四协议 · USB 隔离 · Type-C DFU 烧写）
 
 > **V1.3 相对 V1.2 的改动（一句话版）**：**打通 Type-C 口直接进 ROM DFU 烧程序** —— 补上 STM32F105 必需的 BOOT0 切换、NRST 复位电路与 PA9(USB_VBUS) 检测分压，同时把 F1 保险丝/C6 输入电容/C19 跨隔离电容改成实际可采购的合规器件。
 > 详见 `docs/JLC_SMT_ORDER.md`；投板包在 `releases/v1.3/Arctic603_V1.3_jlcpcb_smt.zip`。
@@ -19,9 +30,9 @@
 
 ---
 
-# Arctic603 V1.2 — 非道路/商用车诊断 VCI（拖拉机四协议 · USB 隔离版）
+# Arctic603 V1.2（历史版本）— 非道路/商用车诊断 VCI（拖拉机四协议 · USB 隔离版）
 
-开源硬件 **下位机 VCI（Vehicle Communication Interface）**，面向 12V/24V 拖拉机、工程机械等非道路国四设备的电气诊断与教学。主控 STM32F105RCT6，支持 **J1939 / CANEX 双 CAN、J1708/J1587、BOSCH KW1281（K 线）**，板载 **WiFi 4 + BLE 5 无线**，USB 通道经 **ADuM4160 全速 USB 隔离器**与车辆地隔离。
+开源硬件 **下位机 VCI（Vehicle Communication Interface）**，面向 12V/24V 拖拉机、工程机械等非道路国四设备的电气诊断与教学。主控 STM32F105RCT6，支持 **J1939 / CANEX 双 CAN、BOSCH KW1281（K 线）**，板载 **WiFi 4 + BLE 5 无线**，USB 通道经 **ADuM4160 全速 USB 隔离器**与车辆地隔离。
 
 > **V1.2 相对 V1.1 的改动（一句话版）**：**把 USB 通道重新做回隔离** —— 用 **U10 = ADuM4160BRWZ** 替换 V1.1 的「D+/D− 直连 MCU」，隔离栅落在 `x = 89.40 mm`，USB 连接器与笔记本侧全部浮在隔离域内，**带电车辆总线上可以热插拔 USB**。
 > V1.1 之所以去隔离，是因为原方案用的 **ADuM1201 是单向数字隔离器、物理上传不了双向 USB**；V1.2 换成专为 USB 设计的 ADuM4160 后该问题消失。
@@ -74,7 +85,7 @@
 
 ### 代价与边界（务必知晓）
 
-- **隔离只覆盖 USB 通道**。板子本体（CAN / J1708 / K 线 / 电源）**仍然与车辆 24V 共地**，这是诊断仪的必要条件，不是缺陷。
+- **隔离只覆盖 USB 通道**。板子本体（CAN / K 线 / 电源）**仍然与车辆 24V 共地**，这是诊断仪的必要条件，不是缺陷。
 - 隔离栅的共模耐压由 ADuM4160 承担（5 kV rms / 1 min，UL1577），**不要**在此之上再串接地线或把笔记本与车辆地短接，否则隔离形同虚设。
 - 隔离侧由 USB VBUS 供电（全速工作电流典型 7~8 mA），**不从车辆电源取电**，符合 USB 总线供电规范。
 
@@ -82,18 +93,17 @@
 
 ## 主要特性
 
-- **四协议（双 CAN + RS-485 + K 线）**
+- **三协议（双 CAN + K 线）**
   - CAN1：J1939 / ISO 15765-4（250 kbps），OBD 16pin 6/14 脚
   - CAN2：CANEX 扩展 CAN，OBD 16pin 3/11 脚（波特率待样车报文确认）
-  - J1708 / J1587：SN65HVD1782，9600 bps，OBD 16pin 1/8 脚
-  - K-line：L9637D，BOSCH KW1281（4800 / 9600 bps），OBD 16pin 7 脚
+  - K-line：L9637D，BOSCH KW1281（4800 / 9600 bps），OBD 16pin 7 脚（**V1.4 上 U5 是 DNP**，需手焊才可用）
 - **无线（板载，无外露天线/排针）**
   - **WiFi 4**：ESP32-C3-WROOM-02U-N4（U9，4MB Flash，**U.FL 外接天线座**），STA/SoftAP 双模
   - **BLE 5**：同一颗 ESP32-C3 承担本地透传（GATT）
   - MCU ↔ ESP32：**USART2（PA2/PA3）+ PB14 ESP_READY 握手**
 - **USB（V1.2 隔离）**：J4 HRO TYPE-C-31-M-12，USB CDC 虚拟串口，**PA11/PA12 → ADuM4160 → 隔离栅 → Type-C**，VBUS 仅作隔离侧供电与检测
-- **8 路诊断引脚电压监视**：CAN1/CAN2 差分线、J1708±、K 线共 7 路 + 电池电压 1 路，经 100k/33k 与 100k/10k 分压进 MCU ADC（10Hz 健康检查/电平异常报警；不承担位级波形）
-- **状态指示**：电源 / CAN1 / CAN2 / 无线 4 路 LED，1 个故障注入/教学按键
+- **3 路模拟量监视**：电池电压（PA0，100k/10k 分压，0~36.3V）+ 2 路表笔直通（PC0/PC1，0~3.3V），10Hz 健康检查/电平异常报警；不承担位级波形
+- **状态指示**：电源 / CAN1 / CAN2 / 无线 4 路 LED（PB4~PB7，低电平点亮）
 - **OBD-II 16pin 公头直插（SAE J1962，一体式）**：**板边直接焊 90° 弯插公头**，插车上 OBD 母座即用；拖拉机 9pin Deutsch 或鳄鱼夹通过转接线接入（见 BOM 映射）。公头外壳 37.6×17.8mm、16 针 4.0mm 间距 / 8.6mm 排距、**Ø2.0mm 通孔**（适配 1.5mm 宽扁针）
 - **调试接口全部封闭在壳内**：SWD 由 **J5 pogo-pin 测试焊盘**（Ø1.0mm，SWCLK/SWDIO/GND）承担，合壳后不可触及
 
@@ -105,7 +115,7 @@
 | 电源输入 | 12V / 24V 通用：F1 自恢复保险丝 → SMBJ33A TVS → SS36 防反接 |
 | 5V Buck | **TPS54360DDAR**（60V / 3.5A，600 kHz，SO-8-EP PowerPAD）配 B560C 续流、10µH/3A 电感、22µF/63V 输入电容、UVLO/RT/COMP 外围 |
 | 3V3 LDO | AMS1117-3.3（5V→3.3V，给 MCU / 收发器 / ESP32） |
-| 板卡尺寸 | **105.1 × 45.1 mm**（长条一体式诊断棒，总长约 121mm 含公头外伸 16mm），2 层板，双面 GND 铺铜；无安装孔，配套 3D 打印外壳（REV2 冰脊 92.0×59.0×26.0mm，见 [ENCLOSURE.md](docs/ENCLOSURE.md)）或热缩管封装 |
+| 板卡尺寸 | **95.0 × 45.0 mm**（V1.4 长条一体式诊断棒），2 层板，1.6 mm 厚，圆角 R2，双面 GND 铺铜；无安装孔，配套 3D 打印外壳（REV2 冰脊 92.0×59.0×26.0mm，见 [ENCLOSURE.md](docs/ENCLOSURE.md)）或热缩管封装 |
 | 网络数 | **97**（V1.1 为 94；V1.2 新增 `/GND_USB`、`/VDD_ISO`、`/USB_DP_B`、`/USB_DM_B`，并把 `/USB_DP`、`/USB_DM` 改名拆分为 `_M` / `_B` 两侧；清理阶段移除 DNP 件 `L1` 后减 1） |
 | 隔离器件 | **U10 ADuM4160BRWZ**（SOIC-16W 7.5×10.3mm，1.27mm 间距，B.Cu 贴装） |
 | 诊断口 | **OBD-II 16pin 90° 弯插公头**（自建符号/封装 `OBD_Male_RA_16P`，THT 4.0mm×8.6mm，2.0mm 钻孔 / 2.6mm 焊盘） |
@@ -116,13 +126,13 @@
 
 | Pin | Arctic603 网络 | 说明 | 对应 9pin Deutsch |
 |---|---|---|---|
-| 1 | J1708_P | J1708+ / J1587 | F |
+| 1 | — | **V1.4 起不接**（焊盘保留，无网络） | — |
 | 2 | NC | J1850 PWM+ 预留 | — |
 | 3 | CANEX_CANH | 扩展 CAN_H | H |
 | 4 / 5 | GND | 车身地 / 信号地 | A |
 | 6 / 14 | J1939_CANH / L | CAN1（J1939/ISO15765） | C / D |
-| 7 | KLINE | ISO9141 / KW1281 K 线 | — |
-| 8 | J1708_N | J1708− | G |
+| 7 | KLINE | ISO9141 / KW1281 K 线（U5 DNP） | — |
+| 8 | — | **V1.4 起不接**（焊盘保留，无网络） | — |
 | 9 / 10 / 15 | NC | 预留 / J1850− / L 线 | — |
 | 11 | CANEX_CANL | 扩展 CAN_L | J |
 | 12 / 13 | PROBE_CH1 / CH2 | 表笔测量通道（ADC 已采样） | — |
@@ -134,14 +144,15 @@
 |---|---|---|
 | CAN1 | PB8/PB9（重映射） | TJA1051T/3（U2），pin5 VIO=+3V3 |
 | CAN2 / CANEX | PB12/PB13 | TJA1051T/3（U3），pin5 VIO=+3V3 |
-| J1708 | USART3 PB10/PB11 + PC4 DE | SN65HVD1782（U4） |
-| K-line | UART4 PC10/PC11 | L9637D（U5） |
+| ~~J1708~~ | ~~USART3 PB10/PB11 + PC4 DE~~ | **V1.4 已删除**（U4 不贴装，这 3 个脚改空脚） |
+| K-line | UART4 PC10/PC11 | L9637D（U5，**DNP 不贴装**） |
 | 无线（WiFi+BLE） | USART2 PA2/PA3 + PB14 ESP_READY | ESP32-C3-WROOM-02U（U9） |
 | ~~蓝牙~~ | ~~USART1 PA9/PA10~~ | V1.1 起空闲（JDY-31 已删） |
 | USB | **PA11（DM_M）/ PA12（DP_M）** | **→ U10 ADuM4160 隔离侧 → J4** |
+| USB VBUS 检测 | PA9 | 分压输入，DFU 需要 |
 | SWD | PA13/PA14 | J5 pogo 焊盘 |
-| ADC 监视 | PA0、PA4~PA7、PB0/PB1、PC2 | 电池 + 7 路总线引脚 |
-| LED / 按键 | PB4~PB7、PC3 / PC5 | 4 路低电平点亮 LED + SW1 |
+| ADC 监视 | PA0（电池）、PC0 / PC1（表笔） | **V1.4 只剩 3 路** |
+| LED | PB4~PB7 | 4 路低电平点亮 LED（**V1.4 无按键**） |
 | 表笔 | PC0 / PC1 | PROBE_CH1/CH2（原 J2 已删，改为 ADC 采样） |
 
 > 完整 BOM（含嘉立创参考料号）、9pin 转接线、上料/焊接顺序见 [BOM.md](BOM.md)。
@@ -155,14 +166,14 @@
 | **A** 台架取电线 | 鳄鱼夹 + 3A 慢熔保险丝 → 16P 母座，只接 **16 / 4 / 5** | **必备** |
 | **B** 9 针 Deutsch | 9P 母头 → 16P 母座，拖拉机 J1939 主用 | **必备** |
 | **C** 120Ω 终端棒 | 16P 母座 + 120Ω 跨 pin 6/14，台架单 ECU 时用 | 选备 |
-| **D** 6 针 Deutsch | 老车 J1587/J1708（**不带电**，需配 A 供电） | 选备 |
+| ~~**D** 6 针 Deutsch~~ | ~~老车 J1587/J1708~~ → **V1.4 取消**（板子已无 J1708 通路） | — |
 
 **9P ↔ 16P 映射**（SAE J1939-13，字母跳过 I）：
 
 | 9P | 功能 | 16P | 9P | 功能 | 16P |
 |---|---|---|---|---|---|
-| A | 电瓶地 | **4 + 5** | F | J1708 + | **1** |
-| B | 电瓶 + | **16** | G | J1708 − | **8** |
+| A | 电瓶地 | **4 + 5** | F | ~~J1708 +~~ | **不接**（V1.4） |
+| B | 电瓶 + | **16** | G | ~~J1708 −~~ | **不接**（V1.4） |
 | C | CAN_H | **6** | H | 第二路 CAN 高 | **3** |
 | D | CAN_L | **14** | J | 第二路 CAN 低 | **11** |
 | E | 屏蔽 | 单端接 | | | |
@@ -228,11 +239,16 @@ python tools/scripts/make_polyglot_preview.py
 
 | 能收发 | 不能收发 |
 |---|---|
-| J1939 / ISO 15765-4 CAN（250k）、CANEX（波特率待定）、J1708/J1587（9600）、K 线 KW1281（4800/9600）、USB CDC（12M）、WiFi 4、BLE 5 | J1850 PWM/VPW、LIN、CAN FD、USB 高速 480M |
+| J1939 / ISO 15765-4 CAN（250k）、CANEX（波特率待定）、K 线 KW1281（4800/9600，U5 DNP）、USB CDC（12M）、WiFi 4、BLE 5 | J1708/J1587（V1.4 已移除）、J1850 PWM/VPW、LIN、CAN FD、USB 高速 480M |
 
-> **注意**：硬件只提供物理层，**J1939 传输层、UDS、KWP2000 都要固件实现**（固件尚未提交仓库）。拿到的是原始帧/字节，不是解码后的转速水温。
+> **注意**：硬件只提供物理层，**J1939 传输层、UDS、KWP2000 都在上位机实现**（`vci-bridge`）。
+> 固件交付的是原始帧/字节，不是解码后的转速水温。
 >
-> 完整矩阵（含 8 路 ADC 分压比、OBD 16 针逐针状态、实车验证清单）：[`docs/PROTOCOLS.md`](docs/PROTOCOLS.md)
+> 固件（`vci-core` / `vci-fw`）已入库，实现了：CAN 收发、K 线收发、3 路 ADC、
+> J1939 标识符编解码 + 地址声明 + 传输层重组、以及全部上下行链路协议。
+> 具体到哪一步见 [`docs/J1939_PROTOCOL.md`](docs/J1939_PROTOCOL.md) §8「本仓库实现状态」。
+>
+> 完整矩阵（含 ADC 分压比、OBD 16 针逐针状态、实车验证清单）：[`docs/PROTOCOLS.md`](docs/PROTOCOLS.md)
 
 ## 目录结构
 
@@ -240,10 +256,39 @@ python tools/scripts/make_polyglot_preview.py
 .
 ├── README.md                  # 本文件（仓库总览）
 ├── BOM.md                     # 物料清单、引脚映射、采购/焊接说明
+├── Cargo.toml                 # Rust workspace 根（五个 crate）
 ├── LICENSE                    # Apache-2.0
 ├── .gitignore
 │
+├── vci-core/                  # **协议核心**（no_std + 零依赖，PC 上跑测试）
+│   └── src/
+│       ├── slip.rs            #   SLIP 编解码（RFC 1055）
+│       ├── link.rs            #   MCU↔上位机 帧格式 / CRC16 / 命令与应答
+│       ├── can.rs             #   CAN 帧抽象与链路编解码
+│       ├── j1939.rs           #   29 位 ID 编解码 + 传输层（TP）重组
+│       ├── dm.rs              #   J1939 故障码 DM1/DM2 解析（SPN/FMI/OC/CM）
+│       ├── isotp.rs           #   ISO 15765-2（ISO-TP）帧编解码与重组（UDS 用）
+│       ├── kline.rs           #   KW1281 组帧
+│       └── adc.rs             #   3 通道定义与电压换算
+│
+├── vci-fw/                    # **STM32F105RC 固件**（embassy）
+│   ├── .cargo/config.toml     #   默认 target（只在 vci-fw 目录下生效）
+│   └── src/
+│       ├── main.rs            #   任务表与 spawn
+│       ├── board.rs           #   时钟 / 引脚 / 中断绑定
+│       ├── bus.rs             #   3 条总线采集 + 发送队列
+│       ├── uplink.rs          #   上行组帧 + 下行命令派发
+│       └── adc.rs             #   ADC 驱动
+│
+├── vci-host/                  # PC 解码工具（CLI）：dump 文件 / stdin → 可读表格 / CSV
+│
+├── vci-bridge/                # 上位机会话层：事件流 + 命令构造器（APP / 调试台共用）
+│
+├── arctic-farmer/             # ArcticFarmer —— 农机诊断 PC 端（Tauri 2 + 静态 Web 前端）
+│
 ├── docs/                      # 文档
+│   ├── J1939_PROTOCOL.md      # **J1939 协议实现手册**（标准原文逐条 + 代码映射 + 偏差清单）
+│   ├── HOST_PROTOCOL.md       # **上位机通信协议**（SLIP/帧格式/全部消息/命令时序/常见坑）
 │   ├── PROTOCOLS.md           # **协议支持矩阵**（能收什么/不能收什么/引脚映射/ADC 分压/实车验证清单）
 │   ├── ENCLOSURE.md           # **外壳设计方案**（尺寸/净空/3D 打印材料选型/打印参数/装配）
 │   ├── JLC_SMT_ORDER.md       # **嘉立创 SMT 下单说明**（文件清单/补料号清单/下单前检查）
@@ -340,15 +385,80 @@ python tools/scripts/package_release.py
 8. **U10 在 B 面**（底面贴装），回流焊时与其它 B 面器件一并过炉；SOIC-16W 间距 1.27mm，手焊建议拖焊 + 助焊剂。
 9. **嘉立创 SMT 贴片**：`python tools/scripts/jlc_bom_cpl.py` 生成 `releases/v1.2/jlc/Arctic603_BOM_V1.2.csv` + `Arctic603_CPL_V1.2.csv`（74 个贴装位：Top 69 / Bottom 5，已排除插件件 J1/Y1、焊盘 J5、DNP 件 Y2）。**BOM 里只有 8 行带嘉立创料号，其余需在立创商城逐个补全**——空料号会导致匹配失败。完整下单步骤、补料号清单、手工焊件与下单前检查项见 [`docs/JLC_SMT_ORDER.md`](docs/JLC_SMT_ORDER.md)。
 
-## 固件 / 上位机规划
+## 固件 / 上位机
 
-- 固件（Rust，`embassy-stm32`）：`vci-core`（协议无 `std`）、`vci-fw`（STM32F105RC）、`vci-host`（egui 上位机）——**尚未提交到本仓库**。
+### 已入库的五个 crate
+
+| crate | 目标 | 内容 | 状态 |
+|---|---|---|---|
+| `vci-core` | `no_std`，零依赖 | 协议核心：SLIP、link 帧、CAN/J1939/ISO-TP/K 线、ADC 换算 | ✅ **单元测试全过**（`cargo coretest`），PC 上可直接跑 |
+| `vci-fw` | `thumbv7m-none-eabi`（STM32F105RC） | embassy 固件：3 条总线收发 + 上行链路 + 命令派发 | ✅ 编译通过（`cargo fw`） |
+| `vci-host` | `x86_64`（CLI） | 把固件的 SLIP 流解码成可读表格 / CSV | ✅ 可用（`cargo host`） |
+| `vci-bridge` | `x86_64`（lib） | 上位机会话层：`Event` 事件流 + `Command` 构造器 + UDS 服务层 `uds`（含事务器 `Tester`）+ `signals`（J1939 数值换算） | ✅ 可用（APP / 调试台共用） |
+| `arctic-farmer` | `x86_64`（Tauri 2） | **ArcticFarmer**：农机诊断 PC 端（串口/TCP/回放，仪表 + 报文表格 + UDS 一键诊断 + 发送） | 🚧 初版（`cargo run -p arctic-farmer`） |
+
+**`vci-core` 零依赖是刻意的**：协议层必须能在 PC 上跑单元测试（才能覆盖 1785 字节长报文
+这种在板子上很难构造的场景），也必须能塞进 64 KB RAM 的 F105。
+
+### 固件的任务划分
+
+```text
+                  ┌─────────────┐
+   CAN1  ◄─► ─────┤ can1_task   │
+   CAN2  ◄─► ─────┤ can2_task   │────┐
+   K 线  ◄─► ─────┤ kline_task  │    │  BusEvent
+   ADC   ◄─ ─────┤ adc_task    │────┘
+                  └─────────────┘         │
+                                          ▼
+                                   ┌─────────────┐
+                                   │ uplink_task │──► SLIP ──► USART2 ──► ESP32
+                                   └─────────────┘
+                                          ▲
+                  ┌─────────────┐         │  BusEvent::CmdAck
+                  │  cmd_task   │─────────┘
+                  └─────────────┘
+                     ▲
+        USART2 ◄─────┘  SLIP ◄── ESP32 ◄── 上位机
+```
+
+**为什么每个总线一个任务**：各总线的"帧边界"来源完全不同
+（CAN 靠硬件邮箱、K 线靠帧头长度字段、ADC 靠定时）。
+硬塞进一个 `select` 里，几套逻辑会互相干扰。
+
+**为什么发送队列是三条而不是一条**：共享队列的话，CAN1 任务可能取到"发给 CAN2"的请求，
+只能再放回去——放回去这一步既可能失败（队列又满了），也可能让两个任务互相踢皮球。
+
+### 构建
+
+```bash
+cargo fw          # 编译固件（release + thumbv7m-none-eabi）
+cargo flash       # 编译 + probe-rs 烧录（STM32F105RCT6）
+cargo coretest    # 跑协议核心单元测试
+cargo host -- -q dump.bin   # 跑上位机解码器
+```
+
+> ⚠️ **不要给 `vci-fw` 加 `bind_interrupts!` 里的 `TIM2`**。`time-driver-tim2` feature
+> 会让 embassy-stm32 自己绑一个内部 handler，用户代码再绑一次会链接期报 duplicate symbol。
+> 想换时间驱动去改 feature（`time-driver-tim3`），不是改 `board.rs`。
+
+### 文档
+
+| 文档 | 写给谁 |
+|---|---|
+| [`docs/J1939_PROTOCOL.md`](docs/J1939_PROTOCOL.md) | 要理解"车上在跑什么"的人 —— 29 位 ID、地址声明、传输协议、DTC、物理层，每条都标了标准章节 |
+| [`docs/HOST_PROTOCOL.md`](docs/HOST_PROTOCOL.md) | 做 APP / PC 端的人 —— SLIP、帧格式、全部上下行消息、命令时序、常见坑 |
+| [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md) | 硬件能力矩阵 —— 引脚映射、OBD 16 针逐针状态、ADC 分压、实车验证清单 |
+
+### 后续（ESP32 / 上位机）
+
 - ESP32-C3：STA 连现场 WiFi → 配网页面/Flash 保存 SSID+密码+服务器 → MQTT/TLS（或 TCP）实时回传采集帧；同时提供 BLE GATT 透传替代原 JDY-31 SPP。
+  **ESP32 侧建议只做透明转发**——`vci-core` 里的 SLIP + link 帧已经是完整的应用层协议，
+  在 ESP32 上再翻一层 JSON 只会多一处需要同步的格式。
 - **发射功率必须显式拉满**（否则现场演示信号不如预期）：
   - BLE：`esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, ESP_PWR_LVL_P9)` → +20 dBm
   - WiFi：`esp_wifi_set_max_tx_power(84)` → 20.5 dBm
 - **SoftAP 演示兜底**：现场无路由器时，手机/笔记本直接连板子热点，不依赖现场网络。
-- **USB CDC 吞吐预期**：ADuM4160 限全速 12 Mbps，实际 CDC 有效吞吐约 0.8~1.0 MB/s，仅用于调试日志与 DFU/烧录，**不要**指望它传实时总线数据（实时数据走 WiFi/BLE）。
+- **USB CDC 吞吐预期**：ADuM4160 限全速 12 Mbps，实际 CDC 有效吞吐约 0.8~1.0 MB/s，仅用于调试日志与 DFU/烧录，**不要**指望它传实时总线数据（实时数据走 WiFi/BLE）。**⚠️ 固件目前尚未实现 USB CDC**（`vci-fw` 里没有 USB 设备栈，PA11/PA12 只给 ROM DFU 用）；要做 Type-C 直连调试，需在固件里补 USB CDC 任务。
 - 待确认：CANEX 协议帧格式 / 波特率（需要实车或平台抓取样例）。
 
 ## 已知事项 / TODO
@@ -362,15 +472,39 @@ python tools/scripts/package_release.py
 
 **其余遗留（V1.1 起既有，非本次引入，不阻断投板）**
 
-- [ ] U1.7 NRST 无复位电路（仅内部弱上拉，无 10k + 100nF），24V 农机 EMC 环境下建议补；且 J5 SWD 只有 3 针（SWCLK/SWDIO/GND）未引 NRST，调试器无法控制复位
+- [x] ~~U1.7 NRST 无复位电路~~ → **V1.3 已补**：R37 10k 上拉 + C20 100nF + SW2 复位按键
+- [x] ~~U1.60 BOOT0 直连 GND，无法进 DFU~~ → **V1.3 已补**：R38 10k 下拉 + J7 两焊盘跳线（短接拉高进 ROM DFU）
 - [ ] Y2（32.768kHz）两脚全悬空：PC14/PC15 未引出，RTC 不可用 → 建议 **DNP 不贴**
 - [ ] U5（L9637D）pin2 `LO` / pin8 `LI` 悬空：需对照 datasheet 确认是否为保留脚
 - [ ] `/BT_RX`、`/BT_TX` 各仅 1 个焊盘（U1.42/U1.43）：原 JDY-31 的 USART1，可作 UART 调试口预留
-- [ ] U1.60 BOOT0 直连 GND：无法进 DFU bootloader。烧录走 J5 pogo 焊盘的 SWD（不需要 BOOT0），可接受
 - [ ] USB 无 ESD 保护器件（J4 的 D+/D− 直入 ADuM4160），农机现场插拔建议加 `USBLC6-2SC6` 一类 TVS（V1.3）
 - [ ] CANEX 协议解析（待样报文）
-- [ ] STM32 Rust 固件与上位机
+- [ ] 上位机 PC 端 **ArcticFarmer**（`arctic-farmer/`，Tauri 2 + 静态 Web 前端，初版已入库）—— 发送侧多帧 / 保存文件 / 更多视图待补；APP 端按 [`docs/HOST_PROTOCOL.md`](docs/HOST_PROTOCOL.md) 实现即可
+- [ ] J1939 地址声明的**冲突仲裁**（收 60928 比 NAME）—— 目前只发不仲裁
+- [ ] J1939 传输层**发送侧握手**（收 RTS 后回 CTS/EOMACK）—— 目前只能主动发单帧
 - [ ] 24V 整车抛负载实测验证
+
+**固件侧读标准发现的 5 处偏差（2026-12-28，已全部修复并配回归测试）**
+
+对着 `SAE_J1939_中文版` 原文逐条核对 `vci-core` 时发现的，都属于"看起来像、实际不对"，
+**不改的话功能测不出来**（总线上根本没有 `0x1C` 这个控制字节，代码会一直走"忽略"分支）：
+
+| # | 位置 | 原来 | 标准 | 后果 |
+|---|---|---|---|---|
+| 1 | `TP_CM_CTS` | `0x1C` | `0x11` | 收不到 CTS，长报文请求永远失败 |
+| 2 | `TP_CM_END_ACK` | `0x1B` | `0x13` | 识别不到连接正常结束 |
+| 3 | `TP_CM_ABORT` | `0x19` | `0xFF` | 收到 Abort 不中止会话 |
+| 4 | TP.DT 序号回绕 | `0x7F` | `1..=255` | 889 字节以上报文被误判跳号 |
+| 5 | `J1939_CLAIM_ADDRESS` 注释 | PGN 65227 | PGN **60928** | 65227 是 DM2，照注释实现会发错 PGN |
+
+细节见 [`docs/J1939_PROTOCOL.md`](docs/J1939_PROTOCOL.md) §8.2。
+
+> 另外顺带修掉一个**不是标准问题、但同样"静默出错"**的实现 bug：
+> `send_can` 原来用 `cf.id as u16` 喂给 `Frame::new_standard`，
+> 超范围的高位会被类型转换丢掉（`0x1_0000` → `0`）然后通过校验，
+> 结果发上总线的 ID 跟上位机以为的完全不同。
+> 现在改成先判范围再转换，并且补上了远程帧（RTR）的支持——
+> 原来 RTR 标志被忽略，会发出一帧**带数据的普通帧**，对端看到的完全不是请求。
 
 **历史**
 

@@ -1,0 +1,114 @@
+# 项目待办清单（唯一入口）
+
+> 更新时间：2026-12-31（A 项全部完成）
+> 规则：**从上往下按顺序做，做完就勾掉；不再每轮问用户选哪项**。
+> 只有遇到「需要用户决策 / 需要烧录或编译硬件 / 需要物理板子 / 涉及提交 SVN」时才停下来问。
+
+---
+
+## A. 纯软件 —— ✅ 全部完成（2026-12-31 晚）
+
+### A1
+
+- [x] **A1.1 原始 SLIP 字节流录制（回放闭环）**
+  - `raw_start(path)` / `raw_stop()`：串口 / TCP 的原始读入字节写 `.bin`（回放文件本身不再录；ZLG 无 SLIP 不录）
+  - CAN 视图工具条加「原始流」按钮（录制中变「停止原始流」）；`poll` 返回 `rawRecording` / `rawBytes`
+- [x] **A1.2 周期发送改进：失败策略 + UDS 保活**
+  - `periodic_add` 增 `failContinue`（失败重试 / 失败即停用），定时列表显示策略
+  - `set_keepalive(intervalMs)`：空闲时按周期自动发 `3E 00`（扩展会话保活），设备管理「UDS 事务」里设
+- [x] **A1.3 UDS 视图补常用子功能下拉**
+  - UDS 视图工具条「常用服务」下拉：`10 01/02/03`、`11 01/02/03`、`19 02`、`14`、`27 01`、`3E 00`
+  - `uds_request_from` 新增 `session_programming` / `reset_hard` / `reset_keyoff` / `reset_soft` / `security_seed`
+- [x] **A1.4 ISO-TP 发送侧细节参数**
+  - `isotp::{encode_single_pad, encode_consecutive_pad}` + `Sender::set_pad`
+  - `Tester::{set_fill, set_stmin_override}`；设备管理「ISO-TP 发送选项」：填充 `0xCC`/`0x00`、STmin 覆盖（留空跟随 FC）、29 位开关
+- [x] **A1.5 29 位 ISO-TP 寻址（`0x18DAxxF1` / `0x18DAF1xx`）**
+  - `isotp::{is_obd29_id, obd29_peer}`；`Session` 对 `0x18DA..` 扩展帧走 ISO-TP（不当 J1939），自动 FC 交换末两字节
+  - `Tester::set_extended(true)` 用扩展帧收发；`with_ids(0x18DA00F1, 0x18DAF100)`
+- [x] **A1.6 过滤器持久化 + 窗口尺寸记忆**
+  - 过滤条件 / 分类显示存 `localStorage`（`af-prefs`），按视图类型共享
+  - 窗口宽高存 `%LOCALAPPDATA%\ArcticFarmer\window.txt`（`Builder::setup` 恢复、`on_window_event` 保存）
+- [x] **A1.7 CAN 视图体验：列宽拖拽 + 右键菜单**
+  - 表头右缘拖动列宽，存 `af-view.widths`；表体右键：复制该行 / 只看此 ID / 只看此通道 / 清除过滤
+  - 新增「源通道」过滤输入（`ch`）
+- [x] **A1.8 抓包线程（`CaptureJob` 思路）**
+  - `Recorder` 改为后台线程 + `mpsc` 通道写 CSV（`poll` 只发文本不阻塞）；停止时 `join` 拿写入行数 / 错误
+- [x] **A1.9 J1939 / UDS 故障码汇总视图**
+  - 新增「故障汇总」视图：DM1 / DM2 按 `SA + PGN + SPN + FMI + OC + CM` 去重计数（次数 / 首次 / 最近），可清空
+  - `note_dm_faults` 在收到 `0xFECA` / `0xFECB` 时累计；`poll` 返回 `faults`
+- [x] **A1.10 J1939 数值/信号扩展**
+  - 新增 `dbc` 模块（轻量 DBC 解析：`BO_`/`SG_`、Intel/Motorola、有符号/系数/偏移/单位、跳过多路复用）
+  - 设备管理「DBC 信号库」加载/卸载；J1939「解析」列追加信号值（如 `EngSpeed=605.50 rpm`）
+
+### A2
+
+- [x] **A2.1 时序校验 P2 / P3**
+  - `uds::TimingWarn { P2, P2Star }` + `Tester::{set_p2, poll_timing}`（默认 50 ms / 5000 ms，每事务每级一次）
+  - `drive_check` 把超阈告警写成 `warn` 行（报文表告警色）；设备管理「UDS 事务」可改 P2 / P2*
+- [x] **A2.2 多设备支持（Transport 多实例）**
+  - `Inner.devs: Vec<Device>`（每台自带 `Session` / 链路统计）；`connect` 追加并设为活动；`disconnect(devId?)`；`select_device`
+  - `poll` 遍历所有设备读入；`PollOut.devs` / `activeDev`；设备管理「已连接设备」列表：设为活动 / 断开
+- [x] **A2.3 可选加载 DBC**
+  - 见 A1.10；`load_dbc(path)` / `unload_dbc()`，`poll` 返回 `dbcInfo`；`dbc.rs` 带 5 个单测
+- [x] **A2.4 `vci-host` CLI 补 DM1/UDS 解析**
+  - 依赖 `vci-bridge`；CAN1 上 J1939 扩展帧输出 PGN 名 + DM1/DM2 故障码 + 仪表数值；11 位 OBD / 29 位 `0x18DA..` 经 ISO-TP 重组输出 UDS 正/负响应 / 读码条数
+  - CSV 增加 `note` 列（转义）
+- [x] **A2.5 应用打包**
+  - `tauri.conf.json`：`bundle.active = true`、`targets = ["nsis"]`；新增 `docs/PACKAGING.md`（开发运行 / 只出 exe / NSIS 安装包 / 发布检查清单）
+
+---
+
+## B. 需要固件改动 / 烧录 / 物理板子（助手可写代码，用户来编译或烧录）
+
+- [ ] **B1 固件补 USB CDC（Type-C 直连）**
+  - 硬件通路已通（Type-C → U10 ADuM4160 → PA11/PA12），固件缺 USB 设备栈
+  - 要开 `embassy-stm32` 的 `usb` feature + `embassy-usb` / `embassy-usb-serial`（CDC ACM），加 USB 任务收发同一套 SLIP 字节流
+- [ ] **B2 固件补设备 SN**（J2534 `PassThruOpen` / `PassThruGetDevice` 需要；命令号在 link 协议里新增）
+- [ ] **B3 ESP32-C3 固件（WiFi / TCP 透传）**
+  - 仓库目前没有 `esp32/` 工程；决定后建独立工程（ESP-IDF 或 Rust esp-hal）
+  - 烧录方法见 `docs/ESP32_FLASH.md`
+- [ ] **B4 实机验证（板子到货后）**
+  - ① UDS：`0x7DF` / `0x7E0` 请求 → `0x7E8` 应答（默认 250k，必要时 `SET_CAN1_BITRATE` 改 500k）
+  - ② J1939：`J1939_CLAIM_ADDRESS` 抓包、250k 收 ECU 报文
+  - 注意 V1.4 已删 120Ω 终端电阻
+- [ ] **B5 跑马灯实机验证**（上电约 2.76 s 流水 + 往返 + 齐闪，之后 PWR 常亮）
+- [ ] **B6 老上位机兼容确认**（`Status` 27→23 字节是破坏性变更；按 `payload_len` 判版本）
+- [ ] **B7 PA9 VBUS 检测**（`/USB_VBUS_SENSE` 未用；做「插 USB 才开 CDC」或供电状态上报）
+
+---
+
+## C. 需要用户决策 / 以后
+
+- [ ] **C1 安卓 APP（老丈人用的检测端）**
+  - 先前倾向 Kotlin + Jetpack Compose，协议层第一版手写、后期再考虑 UniFFI；**等技术栈和时机拍板**
+- [ ] **C2 J2534 兼容层（`PassThru*.dll`，15 个函数）**
+  - 农机/重卡更常用 **RP1210**，做之前先确认目标第三方软件用哪个标准；固件另需 B2（SN）
+- [ ] **C3 硬件安全提示**：`PROBE_CH1/CH2`（PC0/PC1）直通 ADC 无限流钳位，误碰 12/24V 打穿 MCU；上车前确认终端电阻
+- [ ] **C4 ESP32 自动烧录 / IAP**（当前 EN/IO9 不受 STM32 控制，需飞线或改板）
+
+---
+
+## 已完成（归档，供对照）
+
+**A 项（2026-12-31 晚，全部完成，见上）**
+
+- [x] A1.1 原始 SLIP 字节流录制 · A1.2 周期失败策略 + UDS 保活 · A1.3 常用服务下拉 · A1.4 ISO-TP 填充/STmin · A1.5 29 位 ISO-TP · A1.6 过滤持久化 + 窗口尺寸 · A1.7 列宽拖拽 + 右键菜单 · A1.8 CSV 后台线程 · A1.9 故障汇总视图 · A1.10 DBC 加载与信号解码
+- [x] A2.1 P2/P2* 时序告警 · A2.2 多设备 · A2.3 DBC · A2.4 vci-host DM1/UDS · A2.5 打包配置与文档
+
+**更早**
+
+- [x] J1708 从硬件/固件/协议/上位机全链路删除；`Status` 23 字节（2026-12-30）
+- [x] V1.4 固件裁剪（3 路 ADC、删按键、删 j1708 任务）
+- [x] `vci-core::isotp`（SF/FF/CF/FC 编解码 + Reassembler + Sender）与 `vci-bridge::Session` 接入、自动 FC
+- [x] `vci-core::dm` DM1/DM2 解析（SPN/FMI/OC/CM + 灯状态）
+- [x] `vci-bridge` 异常路径测试（半帧 / 截断 / 溢出 / 坏帧恢复等）
+- [x] `vci-bridge::uds`（请求编码、应答解析、`Tester` 事务器 + 多帧发送 + 超时/时序可配）
+- [x] `vci-bridge::signals`（J1939 数值换算：转速 / 水温 / 机油温度 / 车速 / 油耗 / 油压 / 小时）
+- [x] 仪表视图（HUD：转速表 + 数值卡 + DM1 四灯）
+- [x] 一键诊断（扩展会话 → 读故障码 → 读 VIN → 回默认会话）
+- [x] DID 数据流监控视图（`did_add/toggle/remove/clear`，变化高亮，NRC 显示）
+- [x] 实时保存 CSV（`record_start/record_stop`，后台线程）
+- [x] CAN / J1939 视图显示设置（绝对/相对首帧/增量时间、周期列、列显隐、列宽，`af-view` 持久化）
+- [x] 定时发送（周期帧）列表、UDS 原始请求、状态栏速率
+- [x] USBCAN-II（ZLG `ControlCAN.dll`）数据源、串口 / TCP / 文件回放数据源
+- [x] 主题（日间 / 夜间）、多视图 MDI 界面、K 线预留（V1.4 U5 为 DNP）
