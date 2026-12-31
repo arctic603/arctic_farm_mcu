@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,69 +34,160 @@ import com.arctic.farmer.protocol.Lamp
 import com.arctic.farmer.protocol.Lamps
 import java.util.Locale
 
-/** 仪表主页面：连接状态 + DM1 四灯 + 转速表 + 6 个数值卡（不展示任何原始报文）。 */
+/**
+ * 仪表主页面（农机 HUD 风格，参考《模拟农场》座舱仪表）：
+ * 顶栏状态 → DM1 四灯 → 分段转速表（中心车速 + 工时）+ 右侧水温/油压竖柱 → 底部油耗/油温条。
+ * 用户端不展示任何原始报文或故障码编号。
+ */
 @Composable
 fun DashboardScreen(s: UiState) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
         StatusHeader(s)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         LampsRow(s.lamps)
+        Spacer(Modifier.height(6.dp))
 
-        TachGauge(
-            rpm = s.rpm,
+        // 表盘 + 右侧竖柱（模拟《模拟农场》HUD 的竖条）
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(250.dp),
-        )
+                .height(276.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HudDial(
+                rpm = s.rpm,
+                speedKmh = s.speedKmh,
+                engineHours = s.engineHours,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+            Spacer(Modifier.width(4.dp))
+            Row(
+                modifier = Modifier.height(224.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                VerticalGauge(
+                    label = "水温",
+                    valueText = s.coolantC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "—",
+                    fraction = s.coolantC?.let { ((it - 40f) / 80f).coerceIn(0f, 1f) },
+                    barColor = coolantColor(s.coolantC) ?: Palette.Info,
+                )
+                VerticalGauge(
+                    label = "油压",
+                    valueText = s.oilPressureKpa?.let { String.format(Locale.US, "%.0f kPa", it) } ?: "—",
+                    fraction = s.oilPressureKpa?.let { (it / 800f).coerceIn(0f, 1f) },
+                    barColor = oilPressureColor(s.oilPressureKpa),
+                )
+            }
+        }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ValueCard(
-                label = "车速",
-                value = s.speedKmh,
-                unit = "km/h",
-                modifier = Modifier.weight(1f),
-                decimals = 0,
-                valueSize = 34,
-            )
-            ValueCard(
-                label = "冷却液温度",
-                value = s.coolantC,
-                unit = "°C",
-                modifier = Modifier.weight(1f),
-                decimals = 0,
-                valueSize = 34,
-                valueColor = coolantColor(s.coolantC),
-            )
+        Spacer(Modifier.height(4.dp))
+        // 底部信息条：燃油消耗率 / 机油温度
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HudStat(
+                    label = "燃油消耗",
+                    value = s.fuelRateLh?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                    unit = "L/h",
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    Modifier
+                        .width(1.dp)
+                        .height(32.dp)
+                        .background(MaterialTheme.colorScheme.outline),
+                )
+                HudStat(
+                    label = "机油温度",
+                    value = s.oilTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
+                    unit = "°C",
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ValueCard("机油压力", s.oilPressureKpa, "kPa", Modifier.weight(1f), decimals = 0)
-            ValueCard("燃油消耗", s.fuelRateLh, "L/h", Modifier.weight(1f), decimals = 1)
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ValueCard("发动机小时", s.engineHours, "h", Modifier.weight(1f), decimals = 1)
-            ValueCard(
-                label = "电瓶电压",
-                value = s.vbatV,
-                unit = "V",
-                modifier = Modifier.weight(1f),
-                decimals = 1,
-                valueColor = vbatColor(s.vbatV),
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun HudStat(label: String, value: String, unit: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
+            if (value != "—") {
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = unit,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 3.dp),
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun VerticalGauge(
+    label: String,
+    valueText: String,
+    fraction: Float?,
+    barColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .width(54.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .width(13.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(Palette.Track),
+        ) {
+            if (fraction != null && fraction > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(fraction.coerceIn(0f, 1f))
+                        .align(Alignment.BottomCenter)
+                        .background(barColor),
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
-            text = "机油温度：${fmt(s.oilTempC, 0)} °C",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = valueText,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
         )
-        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -131,20 +223,20 @@ private fun StatusHeader(s: UiState) {
     }
 
     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .size(12.dp)
+                        .size(11.dp)
                         .clip(CircleShape)
                         .background(dot),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text = s.vbatV?.let { "电瓶 " + fmt(it, 1) + " V" } ?: "电瓶 — V",
-                    fontSize = 15.sp,
+                    text = s.vbatV?.let { "电瓶 " + String.format(Locale.US, "%.1f", it) + " V" } ?: "电瓶 — V",
+                    fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -182,25 +274,25 @@ private fun LampChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = if (on) color.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(10.dp),
+        color = if (on) color.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
     ) {
         Row(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = 7.dp, horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             Box(
                 Modifier
-                    .size(10.dp)
+                    .size(9.dp)
                     .clip(CircleShape)
                     .background(if (on) color else Color(0xFF3A4A60)),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(5.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
-                lineHeight = 14.sp,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
                 fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                 color = if (on) color else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -208,62 +300,15 @@ private fun LampChip(
     }
 }
 
-@Composable
-private fun ValueCard(
-    label: String,
-    value: Float?,
-    unit: String,
-    modifier: Modifier = Modifier,
-    decimals: Int = 0,
-    valueSize: Int = 28,
-    valueColor: Color? = null,
-) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = fmt(value, decimals),
-                    fontSize = valueSize.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (value == null) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        valueColor ?: MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                if (value != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = unit,
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 3.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun fmt(v: Float?, decimals: Int): String =
-    if (v == null) "—" else String.format(Locale.US, "%.${decimals}f", v)
-
 private fun coolantColor(v: Float?): Color? = when {
     v == null -> null
     v >= 110f -> Palette.Danger
     v >= 105f -> Palette.Warn
-    else -> null
+    else -> Palette.Info
 }
 
-private fun vbatColor(v: Float?): Color? = when {
-    v == null -> null
-    v < 11.0f -> Palette.Danger
-    v < 12.0f -> Palette.Warn
-    else -> null
+private fun oilPressureColor(v: Float?): Color = when {
+    v == null -> Palette.Track
+    v < 100f -> Palette.Danger
+    else -> Palette.Info
 }
