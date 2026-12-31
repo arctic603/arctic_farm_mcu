@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArcticFarmer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 顶栏：品牌块 + 图标工具栏 -->
+  <header id="topbar">
+    <div class="brand">ArcticFarmer</div>
+    <nav id="mtools">
+      <button class="mtool" data-act="device">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg>
+        <span>设备管理</span>
+      </button>
+      <button class="mtool" data-menu="new">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/><path d="M12 12v5M9.5 14.5h5"/></svg>
+        <span>新建视图</span><i class="chev"></i>
+      </button>
+      <button class="mtool" data-menu="send">
+        <svg viewBox="0 0 24 24"><path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 12l-4 4 4 4"/></svg>
+        <span>发送数据</span><i class="chev"></i>
+      </button>
+      <button class="mtool" data-menu="channel">
+        <svg viewBox="0 0 24 24"><path d="M4 20V12M10 20V5M16 20v-9M22 20H2"/></svg>
+        <span>通道和利用率</span><i class="chev"></i>
+      </button>
+      <button class="mtool" data-menu="advance">
+        <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg>
+        <span>高级功能</span><i class="chev"></i>
+      </button>
+      <button class="mtool" data-menu="tools">
+        <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.6 5.6L3 18v3h3l6.1-6.1a4.5 4.5 0 0 0 5.6-5.6l-2.7 2.7-2-2 2.7-2.7z"/></svg>
+        <span>工具</span><i class="chev"></i>
+      </button>
+      <button class="mtool" data-menu="help">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        <span>设置&amp;帮助</span><i class="chev"></i>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 多视图区（每个视图一个 pane，由 app.js 动态创建） -->
+  <main id="views"></main>
+
+  <!-- 状态栏 -->
+  <footer id="statusbar">
+    <label class="sb-chk"><input type="checkbox" id="chkShowErr" checked> 显示错误信息</label>
+    <span class="sb-conn" id="sbConn">未连接</span>
+    <span id="sbMsg"></span>
+    <div class="sb-stats">
+      <span>速率: <b id="stRate">0</b> 帧/s</span>
+      <span>接收帧计数: <b id="stRx">0</b></span>
+      <span>发送帧计数: <b id="stTx">0</b></span>
+      <span>错误帧计数: <b id="stErr">0</b></span>
+    </div>
+  </footer>
+</div>
+
+<!-- 下拉菜单层 -->
+<div id="menuLayer" class="hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
