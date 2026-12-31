@@ -79,8 +79,12 @@
 
 ## C. 需要用户决策 / 以后
 
-- [ ] **C1 安卓 APP（老丈人用的检测端）**
-  - 先前倾向 Kotlin + Jetpack Compose，协议层第一版手写、后期再考虑 UniFFI；**等技术栈和时机拍板**
+- [ ] **C1 安卓 APP（老丈人用的检测端）** —— **第一版代码完成（2026-12-31），待用户构建 APK 验证**
+  - 已做：`android/`（Kotlin 2.2 + Jetpack Compose，Material3）；三页签 仪表 / 故障 / 连接；**用户端不显示报文，只显示仪表 + 人话故障**
+  - 已做：WiFi TCP 透传数据源（默认 192.168.4.1:9000，断线重连 / 心跳超时 / 无响应判定）、演示模式、`.bin` 回放
+  - 已做：Kotlin 协议子集（SLIP / link / J1939 TP / DM1 / Signals）+ 37 个 JVM 单测（向量与 Rust 测试同源）
+  - 待用户：`android>` 下 `gradlew.bat testDebugUnitTest`、`gradlew.bat assembleDebug`；真机联调等 B3（ESP32 固件）
+  - 后续：BLE 数据源（等 B3 定义 GATT UUID）、UDS 主动诊断走 **Rust UniFFI 共享 `vci-bridge`**（不扩写 Kotlin 协议栈）；详见 `docs/ANDROID_APP.md`
 - [ ] **C2 J2534 兼容层（`PassThru*.dll`，15 个函数）**
   - 农机/重卡更常用 **RP1210**，做之前先确认目标第三方软件用哪个标准；固件另需 B2（SN）
 - [ ] **C3 硬件安全提示**：`PROBE_CH1/CH2`（PC0/PC1）直通 ADC 无限流钳位，误碰 12/24V 打穿 MCU；上车前确认终端电阻

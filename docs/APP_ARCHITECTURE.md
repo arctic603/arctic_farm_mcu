@@ -1,7 +1,12 @@
 # Arctic603 配套 APP 架构设计
 
-> 状态：**待用户确认** —— 确认后才进入编码
-> 定稿日期：2026-12-29
+> 状态：**部分被取代**（2026-12-31）
+> UI 技术栈已拍板为 **Kotlin + Jetpack Compose 用户端**，实际落地见 [`ANDROID_APP.md`](ANDROID_APP.md)
+> （`android/`，用户端不显示报文）。本文档中关于 Flutter 的选型作废；
+> §1 数据流与 §2 `vci-bridge` 的 API 设计仍然有效（PC 端 ArcticFarmer 已按其实现，
+> 安卓诊断若上 Rust UniFFI 也复用同一个 `vci-bridge`）。
+>
+> 定稿日期：2026-12-29（原稿） / 2026-12-31（注记）
 > 关联文档：`HOST_PROTOCOL.md`（通信协议）、`J1939_PROTOCOL.md`（协议本体）、`README.md`
 
 ---

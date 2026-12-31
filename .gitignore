@@ -95,3 +95,12 @@ hardware/_archive_*/
 hardware/pcb/**/*.png.html
 # 一次性分析脚本（写死了本机 cargo registry 路径）
 tools/adc_ir.py
+# ==== Android 工程（2026-12-31）====
+/android/.gradle/
+/android/.kotlin/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/captures/
+*.apk
+*.aab
