@@ -47,8 +47,9 @@
 2. **诊断是另一端的复杂度**：UDS 会话/安全访问、ISO-TP 多帧（含 29 位寻址）、STmin/P2 时序、DTC/DID 解析都在 `vci-bridge`（77 测），PC 端已在用。Android 要这些能力时，正确做法是复用 `vci-bridge` 而不是在 Kotlin 里再写一遍。
 3. **成本**：UniFFI 需要 Rust 交叉编译（`aarch64-linux-android` 等 target + `cargo-ndk` + `uniffi-bindgen` + Gradle 任务），引入 NDK / ABI / 打包复杂度；在只读用户端阶段不划算。
 
-什么时候切 Rust（触发条件）：Android 要发诊断命令（`0x19` 读码、`0x14` 清码、`0x10/0x22/0x27` 会话与 DID、一键诊断）中的任意一项 →
+什么时候切 Rust（触发条件，**2026-12-31 已触发**）：Android 要发诊断命令（`0x19` 读码、`0x14` 清码、`0x10/0x22/0x27` 会话与 DID、`0x2F` 动作测试、`0x31` 例程）→
 新建 `vci-uniffi` crate（cdylib）导出 `Session::feed → Vec<Event>` / `build_command`；Kotlin 只保留字节搬运与 UI，**删除或冻结 Kotlin 的对应协议代码**。
+规划与拆分见 `docs/TODO.md` 的 **D 节**（诊断页签：读版本信息 / 读故障码 / 清故障码 / 读数据流 / 动作测试 / 特殊功能）。
 
 防漂移约束（现在就要遵守）：
 

@@ -92,6 +92,26 @@
 
 ---
 
+## D. 安卓 APP 诊断功能（2026-12-31 新增：用户端也要能做诊断）
+
+> 路线：UDS / ISO-TP 事务层按 §C1 的约定，用 **Rust `vci-bridge` + UniFFI** 共享给 Android（不在 Kotlin 里再写一套）；
+> J1939 侧（DM1/DM2 / 清码 / 数据流）可用现有 Kotlin 子集 + `TX_CAN_FRAME`。
+> 入口：底部导航加第 4 个页签「诊断」，里面 6 个功能。
+
+- [ ] **D0 基础设施**：新建 `vci-uniffi` crate（cdylib，UniFFI 导出 `Session::feed/build_command` + `Tester` 事务 + `Event/AckOutcome`）；
+  需要 `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`、`cargo-ndk`、`uniffi-bindgen`；
+  Gradle 加 native 构建任务产出 `.so` 并接入生成的 Kotlin 绑定（NDK：`D:\android-ndk-r25c`）
+- [ ] **D1 诊断页签**：底部导航改成 仪表 / 故障 / 诊断 / 连接；诊断页 6 个入口卡片
+- [ ] **D2 读版本信息**：UDS `0x22` 读 DID（F190 VIN、F189 软件版本、F187 备件号、F191 硬件版本，未知 DID 不猜）；另显示本机连接/链路信息
+- [ ] **D3 读故障码**：当前故障（J1939 DM1 + UDS `0x19 02`）、历史故障（DM2 / `0x19 0A`），带「重新读取」
+- [ ] **D4 清故障码**：确认弹窗 →（J1939）DM11 PGN `65235` 发给具体 SA 等 `59392` ACK；（UDS）`10 03` → `14 FF FF FF` → `10 01`；结果人话提示
+  - ⚠️ 先核实：`HOST_PROTOCOL.md` 写的清码 PGN `58112` 与 `J1939_PROTOCOL.md` 的 DM11 `65235` 冲突（`vci-bridge::lib.rs` pgn_db 也写 `0xE300`）
+- [ ] **D5 读数据流**：J1939 7 项（现有）+ UDS DID 轮询（`0x22` 周期读：项目 / 值 / 单位 / 变化），可勾选显示项
+- [ ] **D6 动作测试**：UDS `0x2F` InputOutputControlByIdentifier（DID + 控制参数 + 值），预设 + 手输，执行前确认、超时处理
+- [ ] **D7 特殊功能**：UDS `0x31` RoutineControl（RID + 01 启动 / 02 停止 / 03 查结果），如 DPF 再生等，按 ECU 规格预置 + 手输
+
+---
+
 ## 已完成（归档，供对照）
 
 **A 项（2026-12-31 晚，全部完成，见上）**

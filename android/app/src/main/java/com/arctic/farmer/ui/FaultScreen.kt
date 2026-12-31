@@ -40,7 +40,7 @@ fun FaultScreen(s: UiState) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Text("当前故障", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("当前故障", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
 
         when {
@@ -62,7 +62,7 @@ fun FaultScreen(s: UiState) {
 
         if (s.historyFaults.isNotEmpty()) {
             Spacer(Modifier.height(20.dp))
-            Text("历史故障", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("历史故障", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "上一次运行记录下来的故障，可能已经修好。",
@@ -95,11 +95,11 @@ private fun AllGoodCard() {
             )
             Spacer(Modifier.width(14.dp))
             Column {
-                Text("未发现当前故障", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.Good)
+                Text("未发现当前故障", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.Good)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = "车辆当前状态正常，可以放心作业。",
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -115,9 +115,9 @@ private fun InfoCard(title: String, body: String) {
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
-            Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 20.sp)
+            Text(body, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 19.sp)
         }
     }
 }
@@ -138,17 +138,17 @@ private fun FaultRow(f: FaultItem, dim: Boolean = false) {
             Box(
                 Modifier
                     .width(4.dp)
-                    .height(46.dp)
+                    .height(42.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(if (dim) Palette.Dim else Palette.Danger),
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(f.title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Text(f.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = f.detail,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -158,7 +158,7 @@ private fun FaultRow(f: FaultItem, dim: Boolean = false) {
                     Text(
                         text = "${f.oc} 次",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

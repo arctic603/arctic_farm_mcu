@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +62,7 @@ fun ConnectScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Text("连接车辆诊断器", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("连接车辆诊断器", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -82,8 +83,9 @@ fun ConnectScreen(
             value = host,
             onValueChange = { host = it },
             label = { Text("设备地址") },
-            supportingText = { Text("默认 192.168.4.1:9000，一般不用改") },
+            supportingText = { Text("默认 192.168.4.1:9000，一般不用改", fontSize = 12.sp) },
             singleLine = true,
+            textStyle = TextStyle(fontSize = 15.sp),
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -94,17 +96,17 @@ fun ConnectScreen(
             onClick = { if (busy) onDisconnect() else onConnect(host) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(52.dp),
             shape = RoundedCornerShape(14.dp),
         ) {
-            Text(if (busy) "断开" else "连接", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(if (busy) "断开" else "连接", fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
 
         if (s.connNote.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = s.connNote,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 color = if (s.conn == ConnState.CONNECTED) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
@@ -119,7 +121,7 @@ fun ConnectScreen(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("演示模式", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("演示模式", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     text = "不连接设备，用模拟数据展示界面",
                     fontSize = 12.sp,
@@ -131,7 +133,7 @@ fun ConnectScreen(
 
         Spacer(Modifier.height(6.dp))
         TextButton(onClick = { picker.launch(arrayOf("*/*")) }) {
-            Text("从录像文件回放（开发调试）")
+            Text("从录像文件回放（开发调试）", fontSize = 13.sp)
         }
         if (s.replayNote.isNotEmpty()) {
             Text(
@@ -155,14 +157,14 @@ private fun StepRow(no: String, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Box(
             modifier = Modifier
-                .size(24.dp)
+                .size(22.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = no,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -170,8 +172,8 @@ private fun StepRow(no: String, text: String) {
         Spacer(Modifier.width(10.dp))
         Text(
             text = text,
-            fontSize = 15.sp,
-            lineHeight = 21.sp,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
             modifier = Modifier.padding(top = 2.dp),
         )
     }
