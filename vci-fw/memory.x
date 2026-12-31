@@ -45,12 +45,11 @@ _stack_start = ORIGIN(RAM) + LENGTH(RAM);
  *
  *   静态数据（都在 .bss，占掉 RAM 但不占栈）：
  *     USART2 TX/RX 256+256  =  512 B
- *     USART3 TX/RX  64+ 64  =  128 B
  *     UART4  TX/RX  64+128  =  192 B
  *     FRAME_BUF + WIRE_BUF   = 1568 B   (522 + 1046)
  *     CMD_DEC（含 1 KB 帧缓冲）≈ 1040 B
- *     BUS_CHAN 64 × ~44 B   ≈ 2816 B
- *     小计                   ≈ 6.3 KB
+ *     BUS_CHAN 64 × ~40 B   ≈ 2560 B   (V1.4 删掉 J1708 事件后每帧更小)
+ *     小计                   ≈ 5.9 KB
  *
  *   剩下的 ~57 KB 全部当栈用，远超需要。
  *

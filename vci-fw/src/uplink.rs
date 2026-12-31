@@ -31,10 +31,11 @@ use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::channel::{Channel, Receiver};
 use embassy_time::{Duration, Instant, Timer};
 use embedded_io_async::{Read, Write};
-use vci_core::{can as cancore, kline, link, slip};
+use vci_core::{can as cancore, j1939, kline, link, slip};
 
 use crate::bus::{
-    BusEvent, CHANNEL_CAP, J1708_ENABLED, KLINE_BAUD_REQ, ADC_PERIOD_MS, CAN1_CFG, CAN2_CFG, STATS,
+    ADC_PERIOD_MS, BUS_CHAN, BusEvent, CAN1_CFG, CAN1_TX, CAN2_CFG, CAN2_TX, CanTxReq,
+    CHANNEL_CAP, FrameTx, KLINE_BAUD_REQ, KLINE_TX, STATS, UART_TX_MAX,
 };
 
 /// 上行通道的"控制消息"。
@@ -63,8 +64,30 @@ static mut CMD_DEC: slip::Decoder = slip::Decoder::new();
 
 /// 一条 [`link`] 帧里载荷的最大长度。
 ///
-/// K 线帧要 2 字节头 + 64 字节数据 = 66，是四种事件里最大的。
+/// K 线帧要 2 字节头 + 64 字节数据 = 66，是三种事件里最大的。
 const PAYLOAD_MAX: usize = 2 + kline::CAPTURE_MAX;
+
+/// 载荷缓冲区必须装得下三种事件里最大的那个。
+///
+/// `PAYLOAD_MAX` 是个手算的数，靠下面的编译期断言钉住：
+/// 以后谁改了 `vci-core` 里的长度常量，这里会**编译失败**，
+/// 而不是运行期 `payload[2..2 + n]` 切片越界 panic（HardFault）。
+const _: () = assert!(
+    PAYLOAD_MAX >= cancore::CanFrame::FN_HEADER_LEN + cancore::MAX_DATA,
+    "CAN 帧载荷超过 PAYLOAD_MAX"
+);
+const _: () = assert!(
+    PAYLOAD_MAX >= 2 + kline::CAPTURE_MAX,
+    "K 线帧载荷超过 PAYLOAD_MAX"
+);
+const _: () = assert!(
+    PAYLOAD_MAX >= vci_core::adc::CHANNEL_COUNT * 2,
+    "ADC 快照载荷超过 PAYLOAD_MAX"
+);
+const _: () = assert!(
+    PAYLOAD_MAX >= link::Ack::LEN,
+    "命令应答载荷超过 PAYLOAD_MAX"
+);
 
 /// 心跳间隔（秒）。
 const STATUS_PERIOD_S: u64 = 1;
@@ -76,8 +99,8 @@ const STATUS_PERIOD_S: u64 = 1;
 #[embassy_executor::task]
 pub async fn uplink_task(
     mut tx: BufferedUartTx<'static>,
-    mut rx: Receiver<'static, CriticalSectionRawMutex, BusEvent, CHANNEL_CAP>,
-    mut status: Receiver<'static, CriticalSectionRawMutex, UplinkMsg, 4>,
+    rx: Receiver<'static, CriticalSectionRawMutex, BusEvent, CHANNEL_CAP>,
+    status: Receiver<'static, CriticalSectionRawMutex, UplinkMsg, 4>,
 ) {
     let mut seq: u16 = 0;
     let mut last_status = Instant::now();
@@ -199,11 +222,9 @@ fn handle_cmd(payload: &[u8]) {
                 KLINE_BAUD_REQ.store(v, Ordering::Relaxed);
             }
         }
-        link::cmd::SET_J1708_ENABLE => {
-            if let Some(&v) = args.first() {
-                J1708_ENABLED.store(v != 0, Ordering::Relaxed);
-            }
-        }
+        // V1.4 上 J1708 整条通路已取消（U4 收发器不贴装、PB10/PB11/PC4 悬空），
+        // 协议里的 `SET_J1708_ENABLE` / `TX_J1708` 两个命令号也一并删除，
+        // 旧号落到下面的兜底分支。
         link::cmd::SET_ADC_PERIOD_MS => {
             if args.len() >= 2 {
                 let ms = u16::from_le_bytes([args[0], args[1]]);
@@ -218,8 +239,141 @@ fn handle_cmd(payload: &[u8]) {
             // v1 不实现透传：ESP32 侧自己就能直接访问外网，
             // 让 MCU 转发只会多一次 921600 的搬运。
         }
+
+        // ---- 发送类命令 ----
+        //
+        // 这三条的共同点：**必须回应答**。配置命令改本板状态，
+        // 不回也行（上位机可以读 STATUS 核对）；发送命令改的是总线，
+        // 不回执的话上位机永远不知道帧到底出没出去。
+        //
+        // 成功应答由各总线任务在真正写完硬件后发出（那时才知道邮箱满没满），
+        // 这里只回"参数不合法 / 通道满"这类当场就能判定的失败。
+
+        link::cmd::TX_CAN_FRAME => {
+            // 载荷布局与上行 CAN_FRAME 完全一致，直接复用 `decode`，
+            // 好处是上下行同一份编解码，不会一边改了另一边忘了。
+            match cancore::CanFrame::decode(args) {
+                Some((bus, frame)) => {
+                    let req = CanTxReq {
+                        cmd,
+                        // detail 回报实际 dlc：上位机可据此确认没被截断
+                        detail: frame.dlc as u16,
+                        frame,
+                    };
+                    match bus {
+                        0 => {
+                            if CAN1_TX.try_send(req).is_err() {
+                                reply(link::Ack::new(cmd, link::ack::BUSY, 0));
+                            }
+                        }
+                        1 => {
+                            if CAN2_TX.try_send(req).is_err() {
+                                reply(link::Ack::new(cmd, link::ack::BUSY, 0));
+                            }
+                        }
+                        // bus_id 只有 0/1。写错就明确报错，
+                        // 不要"反正也是发不出去"地静默丢掉。
+                        _ => reply(link::Ack::new(cmd, link::ack::BAD_ARG, bus as u16)),
+                    }
+                }
+                None => reply(link::Ack::new(cmd, link::ack::BAD_ARG, args.len() as u16)),
+            }
+        }
+        link::cmd::TX_KLINE => {
+            match parse_frame_tx(args) {
+                Some(req) => {
+                    if KLINE_TX.try_send(req).is_err() {
+                        reply(link::Ack::new(cmd, link::ack::BUSY, 0));
+                    }
+                }
+                None => reply(link::Ack::new(cmd, link::ack::BAD_ARG, args.len() as u16)),
+            }
+        }
+        link::cmd::J1939_CLAIM_ADDRESS => {
+            // 载荷：sa(1) | name(8, u64 小端)
+            //
+            // 为什么这里要自己拼一帧，而不是让上位机直接发 TX_CAN_FRAME：
+            // 29 位 ID 里的 PGN 必须由 PF/PS 反推，上位机填错一个位
+            // 整网就认不出这是地址声明。封装成命令，ID 由固件保证正确。
+            if args.len() < 9 {
+                reply(link::Ack::new(cmd, link::ack::BAD_ARG, args.len() as u16));
+            } else {
+                let sa = args[0];
+                if sa > j1939::ADDRESS_MAX {
+                    // 254/255 不是合法源地址：前者是"我不声明"，
+                    // 后者是全局目标地址，拿它当 SA 发出去等于伪造广播源。
+                    reply(link::Ack::new(cmd, link::ack::BAD_ARG, sa as u16));
+                } else {
+                    let mut name = [0u8; 8];
+                    name.copy_from_slice(&args[1..9]);
+
+                    let frame = cancore::CanFrame {
+                        // PGN 60928 是 PDU1，PS 固定填 255（全局），
+                        // 所以 ID 恒为 0x18EEFF00 | sa。
+                        id: j1939::build_ext_id(
+                            j1939::ADDRESS_CLAIM_PRIORITY,
+                            j1939::PGN_ADDRESS_CLAIMED,
+                            sa,
+                            None,
+                        ),
+                        dlc: 8,
+                        data: name,
+                        extended: true,
+                        rtr: false,
+                    };
+
+                    let req = CanTxReq {
+                        cmd,
+                        detail: sa as u16,
+                        frame,
+                    };
+                    // 地址声明永远走 CAN1——那是 J1939 口。
+                    if CAN1_TX.try_send(req).is_err() {
+                        reply(link::Ack::new(cmd, link::ack::BUSY, sa as u16));
+                    }
+                }
+            }
+        }
+        // 未知命令兜底。
+        //
+        // 配置段（0x01..0x10）的命令协议本来就没定义应答，静默忽略即可；
+        // 但发送段（0x11..0x20）的命令**上位机在等回执**，不回它会一直挂起。
+        // V1.4 删掉了 J1708 的两条命令，老上位机若还按旧号发（如 0x12），
+        // 就靠这条明确回 `NOT_SUPPORTED`，让它当场知道这条路没了。
+        other if (link::cmd::TX_CAN_FRAME..0x20).contains(&other) => {
+            reply(link::Ack::new(other, link::ack::NOT_SUPPORTED, 0));
+        }
         _ => {}
     }
+}
+
+/// 把一条命令的应答塞进上行通道。
+///
+/// 从 `cmd_task` 直接投，不经过各总线任务——因为这里回的都用不着硬件，
+/// 是"当场就能判定失败"的情况。塞不进说明上行已经堵死，
+/// 丢帧比阻塞好：阻塞会把命令接收一起卡住。
+fn reply(ack: link::Ack) {
+    if BUS_CHAN.try_send(BusEvent::CmdAck(ack)).is_err() {
+        STATS.drop_one();
+    }
+}
+
+/// 解析 `len(1) | bytes(len)` 形式的 UART 类载荷。
+///
+/// 返回 `None` 的两种情况都算参数错：
+/// - `len == 0`：发一个空帧没有意义，多半是上位机拼包拼错了；
+/// - `len` 比实际数据长：说明帧被截断，按声明长度发会把缓冲区里的 0 发上车。
+fn parse_frame_tx(args: &[u8]) -> Option<FrameTx> {
+    let n = *args.first()? as usize;
+    if n == 0 || n > UART_TX_MAX || args.len() < 1 + n {
+        return None;
+    }
+    let mut req = FrameTx {
+        len: n as u8,
+        data: [0u8; UART_TX_MAX],
+    };
+    req.data[..n].copy_from_slice(&args[1..1 + n]);
+    Some(req)
 }
 
 /// 把一条采集事件编码成 [`link`] 帧，返回整帧长度。
@@ -237,19 +391,6 @@ fn build_event_frame(
             let n = frame.encode(*bus, &mut payload)?;
             (link::msg::CAN_FRAME, 0u8, n)
         }
-        BusEvent::J1708(f) => {
-            let bytes = f.as_bytes();
-            let n = bytes.len().min(u8::MAX as usize);
-            let flags = if f.checksum_ok() {
-                link::bus_flags::CHECKSUM_OK
-            } else {
-                link::bus_flags::CHECKSUM_BAD
-            };
-            payload[0] = flags;
-            payload[1] = n as u8;
-            payload[2..2 + n].copy_from_slice(&bytes[..n]);
-            (link::msg::J1708_FRAME, flags, 2 + n)
-        }
         BusEvent::KLine(f) => {
             let n = (f.len as usize).min(kline::CAPTURE_MAX);
             payload[0] = f.flags;
@@ -263,6 +404,12 @@ fn build_event_frame(
                 payload[i * 2..i * 2 + 2].copy_from_slice(&s.to_le_bytes());
             }
             (link::msg::ADC_SNAPSHOT, 0u8, mv.len() * 2)
+        }
+        BusEvent::CmdAck(ack) => {
+            // 命令应答。走同一条通道，所以它在流里的位置天然排在
+            // "产生这次发送的那个采集事件"之后，上位机按序消费即可。
+            let n = ack.encode(&mut payload)?;
+            (link::msg::CMD_ACK, 0u8, n)
         }
     };
 

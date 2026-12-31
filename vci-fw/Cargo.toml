@@ -1,6 +1,6 @@
 [package]
 name = "vci-fw"
-description = "Arctic603 V1.3 采集板固件（STM32F105RCT6）"
+description = "Arctic603 V1.4 采集板固件（STM32F105RCT6）"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -30,11 +30,24 @@ vci-core = { workspace = true }
 # 结果就是：F1 + low-power = 引用不存在的模块 = 编译失败。
 #
 # 所以执行器平台改由下面的 embassy-executor 提供（见下）。
+#
+# ⚠️ `unstable-pac` **必须**开，不是可选的。
+#
+# `src/adc.rs` 要直接戳寄存器（`pac::ADC1`、`pac::RCC`）。而
+# embassy-stm32 的 `src/lib.rs:262-265` 是这样导出的：
+#   · 开 unstable-pac ：`pub use stm32_metapac as pac;`
+#   · 不开            ：`pub(crate) use stm32_metapac as pac;`
+# 不开的话 `use embassy_stm32::pac` 直接 E0603（私有模块），
+# 而且**没有别的替代路径**——embassy 的 `adc` 驱动在 F1 上不绑中断
+# （见 adc.rs 顶部说明），只能自己写寄存器。
+#
+# 这个 feature 只影响可见性，不改变任何代码生成，开了没有额外代价。
 embassy-stm32 = { version = "0.6", default-features = false, features = [
     "rt",
     "stm32f105rc",
     "time",
     "time-driver-tim2",
+    "unstable-pac",
 ] }
 
 # 执行器平台。两个特性**必须同时**开，缺一个都编不过：

@@ -1,4 +1,4 @@
-//! Arctic603 V1.3 采集板固件入口。
+//! Arctic603 **V1.4** 采集板固件入口。
 //!
 //! ## 板子上的角色分工
 //!
@@ -7,11 +7,15 @@
 //!  ┌──────────┐          ┌───────────────┐          ┌──────────────┐
 //!  │ J1939    │──CAN1───►│               │──USART2──►│ WiFi / BLE   │──► 上位机
 //!  │ CANEX    │──CAN2───►│   本固件       │  921600   │              │
-//!  │ J1708    │──USART3─►│  · 采数        │          └──────────────┘
-//!  │ K 线     │──UART4──►│  · 打包 SLIP   │
-//!  │ 10 路 ADC│─────────►│  · 响应命令    │
-//!  └──────────┘          └───────────────┘
+//!  │ K 线     │◄─UART4──►│  · 收发        │          └──────────────┘
+//!  │ 3 路 ADC │─────────►│  · 打包 SLIP   │
+//!  └──────────┘          │  · 响应命令    │
+//!                        └───────────────┘
 //! ```
+//!
+//! V1.4 已经**没有 J1708**（U4 收发器取消，PB10/PB11/PC4 全悬空），
+//! ADC 也从 10 路缩到 3 路（电池电压 + 两路表笔）。K 线的 U5（L9637D）
+//! 当前是 DNP，代码保留但没有物理通路。
 //!
 //! ESP32-C3 **不是主 MCU**，它只是个无线从机：本固件把数据打包成 SLIP 丢给它，
 //! 它负责发到 WiFi / BLE。所以协议解析全在 STM32 上做，ESP32 那边越笨越好
@@ -21,14 +25,13 @@
 //!
 //! | 任务 | 职责 | 阻塞点 |
 //! |------|------|--------|
-//! | `can1_task` | CAN1（J1939）收帧 | `can.read()` |
-//! | `can2_task` | CAN2（CANEX）收帧 | `can.read()` |
-//! | `j1708_task` | J1708 组帧 | `rx.read()` |
-//! | `kline_task` | K 线组帧 | `rx.read()` |
-//! | `adc_task` | 10 路模拟量 | 定时器 |
+//! | `can1_task` | CAN1（J1939）收发 | `select3(读帧 / 改速率 / 待发帧)` |
+//! | `can2_task` | CAN2（CANEX）收发 | 同上 |
+//! | `kline_task` | K 线收发 | `select3(读字节 / 待发帧 / 空闲超时)` |
+//! | `adc_task` | 3 路模拟量 | 定时器 |
 //! | `uplink_task` | 打包 + 发 USART2 | 通道 / 发送缓冲 |
 //! | `cmd_task` | 解命令 | `rx.read()` |
-//! | `housekeeping_task` | 灯 / 按键 / 心跳 | 50 ms 定时 |
+//! | `housekeeping_task` | 灯 / 心跳 | 50 ms 定时 |
 //!
 //! 所有采集任务只往 `BUS_CHAN` 塞，唯一的消费者是 `uplink_task`。
 //! 通道满就丢帧并计数，**不阻塞**——CAN 的接收 FIFO 只有 3 个邮箱，
@@ -73,10 +76,39 @@ const CAN1_BANKS: u8 = 14;
 /// 老写法 `#[embassy_executor::main(executor = "embassy_stm32::executor::Executor", entry = "cortex_m_rt::entry")]`
 /// 是 embassy-stm32 自带 executor 时代的产物，现在两个参数都不能要：
 /// `embassy_stm32::executor` 模块在 F1 上根本编不出来（见 Cargo.toml 注释）。
+///
+/// ## ⚠️ 每个 spawn 后面都必须 `.unwrap()`
+///
+/// embassy-executor 0.10 换了分工（宏在 embassy-executor-macros 0.8）：
+///
+/// - `#[task]` 生成的函数返回 `Result<SpawnToken<impl Sized>, SpawnError>`
+///   （`macros/task.rs:251`）——任务池满时是 `Err(Busy)`；
+/// - `Spawner::spawn()` 收 `SpawnToken<S>`，**返回 `()`**（`spawner.rs:162`），
+///   不再是 `Result`。
+///
+/// 所以顺序必须是「先 `unwrap` 出 token，再交给 spawn」。宏自己的 `#[main]`
+/// 展开就是这么写的（`macros/main.rs:192-194`）：
+///
+/// ```ignore
+/// let main_task = __embassy_main(spawner).unwrap();
+/// spawner.spawn(main_task);
+/// ```
+///
+/// 少写 `.unwrap()` 直接 E0308（期望 `SpawnToken<S>`，实际是 `Result<...>`）。
+/// 反过来更不能写 `let _ = task();` —— `SpawnToken` 的 `Drop` 里是
+/// `panic!`（`spawner.rs:51-56`），"拿到 token 却没 spawn" 会把板子直接炸掉。
+/// 7 个任务都只 spawn 一次，`pool_size` 默认 1 够用，`unwrap()` 不会真失败。
 #[embassy_executor::main]
 async fn main(spawner: Spawner) {
     let p = board::init();
     let mut b = board::take(p);
+
+    // ---- 开机跑马灯（自检） ----
+    //
+    // 放在 CAN 滤波器、CAN enable 和所有任务 spawn 之前：
+    // 保证一上电就先跑灯；哪怕 CAN 总线没接导致 enable 等不到空闲位，
+    // 跑马灯也已经跑完了。跑完把 4 个 LED 句柄交还给 housekeeping_task。
+    startup_marquee(&mut b.led_pwr, &mut b.led_can1, &mut b.led_can2, &mut b.led_bt).await;
 
     // ---- CAN 滤波器 ----
     //
@@ -109,54 +141,125 @@ async fn main(spawner: Spawner) {
     // 只有**两个都 drop** 才会关 USART 时钟（embassy 内部用引用计数），
     // 所以哪怕只收不发，接收半边也照常工作。
     let (esp_tx, esp_rx) = b.esp.split();
-    let (j1708_tx, j1708_rx) = b.j1708.split();
     let (kline_tx, kline_rx) = b.kline.split();
 
     // ---- 采集任务 ----
     //
-    // J1708 和 K 线的发送半边也交给各自的任务拿着（v1 只收不发）：
-    // 一是保住 USART 时钟，二是后面加"发请求"功能时不用再改任务签名。
-    spawner.spawn(bus::can1_task(b.can1, bus::CAN1_CFG.receiver()));
-    spawner.spawn(bus::can2_task(b.can2, bus::CAN2_CFG.receiver()));
-    spawner.spawn(bus::j1708_task(j1708_rx, j1708_tx, b.j1708_de));
-    spawner.spawn(bus::kline_task(kline_rx, kline_tx));
-    spawner.spawn(bus::adc_task(adc));
+    // 每条总线一个任务，**收发都在同一个任务里**：
+    // `select3` 分别是「总线上来数据 / 上位机要改配置 / 上位机要发东西」。
+    // 放在一个任务里是因为发送必须独占外设——CAN 的发送邮箱、
+    // UART 的发送缓冲，两个任务同时摸会互相踩。
+    //
+    // CAN1/CAN2 的发送队列在参数里（一个任务一个队列，不会有路由问题）；
+    // K 线的发送队列在任务内部取 `static` 的 `receiver()`。
+    //
+    // 每个 spawn 都带 `.unwrap()`，理由见 [`main`] 的文档注释。
+    spawner.spawn(
+        bus::can1_task(
+            b.can1,
+            bus::CAN1_CFG.receiver(),
+            bus::CAN1_TX.receiver(),
+        )
+        .unwrap(),
+    );
+    spawner.spawn(
+        bus::can2_task(
+            b.can2,
+            bus::CAN2_CFG.receiver(),
+            bus::CAN2_TX.receiver(),
+        )
+        .unwrap(),
+    );
+    spawner.spawn(bus::kline_task(kline_rx, kline_tx).unwrap());
+    spawner.spawn(bus::adc_task(adc).unwrap());
 
     // ---- 链路任务 ----
-    spawner.spawn(uplink::uplink_task(
-        esp_tx,
-        bus::BUS_CHAN.receiver(),
-        uplink::STATUS_REQ.receiver(),
-    ));
-    spawner.spawn(uplink::cmd_task(esp_rx));
+    spawner.spawn(
+        uplink::uplink_task(
+            esp_tx,
+            bus::BUS_CHAN.receiver(),
+            uplink::STATUS_REQ.receiver(),
+        )
+        .unwrap(),
+    );
+    spawner.spawn(uplink::cmd_task(esp_rx).unwrap());
 
-    // ---- 灯与按键 ----
-    spawner.spawn(housekeeping_task(
-        b.led_pwr,
-        b.led_can1,
-        b.led_can2,
-        b.led_bt,
-        b.key,
-        b.esp_ready,
-    ));
+    // ---- 灯 ----
+    spawner.spawn(
+        housekeeping_task(b.led_pwr, b.led_can1, b.led_can2, b.led_bt, b.esp_ready).unwrap(),
+    );
 }
 
-/// 指示灯、按键、无线状态。
+/// 按位掩码设置 4 颗指示灯（低电平点亮，故 mask 对应位为 1 时拉低引脚）。
+///
+/// 位序：`bit0 = LED_PWR(PB4)`、`bit1 = LED_CAN1(PB5)`、`bit2 = LED_CAN2(PB6)`、`bit3 = LED_BT(PB7)`。
+fn leds_mask(leds: &mut [&mut Output<'static>; 4], mask: u8) {
+    for (i, led) in leds.iter_mut().enumerate() {
+        if (mask >> i) & 1 != 0 {
+            led.set_low();
+        } else {
+            led.set_high();
+        }
+    }
+}
+
+/// 开机跑马灯，总时长约 2.76 秒，纯延时非任务、不占用后台资源：
+///
+/// 1. 单向流水 3 圈：PWR → CAN1 → CAN2 → BT，每步 100 ms（1.2 s）；
+/// 2. 往返追光 2 趟：折返序列两端不停顿，每步 80 ms（0.96 s）；
+/// 3. 四灯齐闪 3 次：全亮 100 ms / 全灭 100 ms（0.6 s）。
+///
+/// 结束后四灯全灭返回，由 `housekeeping_task` 接管进入正常运行灯效。
+async fn startup_marquee(
+    led_pwr: &mut Output<'static>,
+    led_can1: &mut Output<'static>,
+    led_can2: &mut Output<'static>,
+    led_bt: &mut Output<'static>,
+) {
+    let mut leds = [led_pwr, led_can1, led_can2, led_bt];
+
+    // 1) 单向流水 3 圈
+    for _ in 0..3 {
+        for i in 0..4u8 {
+            leds_mask(&mut leds, 1u8 << i);
+            Timer::after_millis(100).await;
+        }
+    }
+
+    // 2) 往返追光 2 趟（2,1,0,1,2,3 避免端点重复停留）
+    const PINGPONG: [u8; 6] = [2, 1, 0, 1, 2, 3];
+    for _ in 0..2 {
+        for &idx in PINGPONG.iter() {
+            leds_mask(&mut leds, 1u8 << idx);
+            Timer::after_millis(80).await;
+        }
+    }
+
+    // 3) 四灯齐闪 3 次收尾，最后停在全灭
+    for _ in 0..3 {
+        leds_mask(&mut leds, 0x0F);
+        Timer::after_millis(100).await;
+        leds_mask(&mut leds, 0x00);
+        Timer::after_millis(100).await;
+    }
+}
+
+/// 指示灯与无线状态。
 ///
 /// 灯全部**低电平点亮**（LED 阴极接 MCU），所以 `set_low()` = 亮。
 ///
-/// 行为：
-/// - `LED_PWR`：常亮，上电即亮；
+/// 行为（开机先执行 [`startup_marquee`]，约 2.76 秒后才进入本任务）：
+/// - `LED_PWR`：常亮（上电后的前 ~2.8 s 先跑开机跑马灯）；
 /// - `LED_CAN1/2`：有帧时亮，80 ms 内没新帧就灭（肉眼能看到"在闪"）；
-/// - `LED_BT`：ESP32 就绪时 1 Hz 心跳，未就绪时灭；
-/// - 按键 PC5：按住 = 暂停上行（只丢数据，不停采集），状态写进 STATUS。
+/// - `LED_BT`：ESP32 就绪时 1 Hz 心跳，未就绪时灭。
+///
+/// V1.4 上没有按键（PC5 悬空），原来"按住暂停上行"的行为已删除。
 #[embassy_executor::task]
 async fn housekeeping_task(
     mut led_pwr: Output<'static>,
     mut led_can1: Output<'static>,
     mut led_can2: Output<'static>,
     mut led_bt: Output<'static>,
-    key: Input<'static>,
     esp_ready: Input<'static>,
 ) {
     use core::sync::atomic::Ordering;
@@ -208,10 +311,6 @@ async fn housekeeping_task(
         } else {
             led_bt.set_high();
         }
-
-        // 按键：按下为低
-        let pressed = !key.is_high();
-        STATS.paused.store(pressed, Ordering::Relaxed);
 
         Timer::after_millis(50).await;
     }

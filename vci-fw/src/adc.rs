@@ -62,6 +62,18 @@ impl Adc1 {
             w.set_discen(false);
             w.set_eocie(false);
         });
+        //
+        // ⚠️ 这里 `set_exttrig(false)`，而 embassy 的 `adc/f1.rs` 用的是
+        // `set_exttrig(true)` —— **两者都对，别"顺手统一"**：
+        //
+        //   · EXTTRIG 只在 EXTSEL 选中的外部事件**真的到来时**才触发转换。
+        //   · `EXTSEL = 0b111` 在 F1 上的含义是"软件启动"，
+        //     ST 官方 SPL/HAL 的 `ADC_ExternalTrigConv_None` 就是
+        //     `EXTSEL=111 | EXTTRIG=0`（0x000E0000）。
+        //   · embassy 那边的 `true` 同样落在 111 上，只是把使能位也置了；
+        //     因为 111 不映射到任何硬件事件，置与不置行为一致。
+        //
+        // 我们随后用 `set_swstart(true)` 启动转换，走的就是这条路。
         pac::ADC1.cr2().modify(|w| {
             w.set_cont(false);
             w.set_exttrig(false);
