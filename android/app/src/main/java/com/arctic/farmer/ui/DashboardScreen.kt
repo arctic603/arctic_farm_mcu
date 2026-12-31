@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arctic.farmer.ConnState
@@ -35,8 +36,9 @@ import com.arctic.farmer.protocol.Lamps
 import java.util.Locale
 
 /**
- * 仪表主页面（农机 HUD 风格，参考《模拟农场》座舱仪表）：
- * 顶栏状态 → DM1 四灯 → 分段转速表（中心车速 + 工时）+ 右侧水温/油压竖柱 → 底部油耗/油温条。
+ * 仪表主页面（农机 HUD 风格，参考 FS25 座舱 HUD）：
+ * 顶栏状态 → DM1 四灯 → 深色圆角面板里的分段转速表（中心车速 + 细线 + 工时）+ 右侧水温/油压竖柱
+ * → 底部两条横向进度线（油耗 / 油温）。
  * 用户端不展示任何原始报文或故障码编号。
  */
 @Composable
@@ -50,71 +52,69 @@ fun DashboardScreen(s: UiState) {
         StatusHeader(s)
         Spacer(Modifier.height(8.dp))
         LampsRow(s.lamps)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // 表盘 + 右侧竖柱（模拟《模拟农场》HUD 的竖条）
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(276.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // 农机 HUD 主面板：半透明深色圆角面板包住表盘 + 右侧两根竖柱
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            HudDial(
-                rpm = s.rpm,
-                speedKmh = s.speedKmh,
-                engineHours = s.engineHours,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            )
-            Spacer(Modifier.width(4.dp))
             Row(
-                modifier = Modifier.height(224.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(272.dp)
+                    .padding(end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                VerticalGauge(
-                    label = "水温",
-                    valueText = s.coolantC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "—",
-                    fraction = s.coolantC?.let { ((it - 40f) / 80f).coerceIn(0f, 1f) },
-                    barColor = coolantColor(s.coolantC) ?: Palette.Info,
+                HudDial(
+                    rpm = s.rpm,
+                    speedKmh = s.speedKmh,
+                    engineHours = s.engineHours,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
-                VerticalGauge(
-                    label = "油压",
-                    valueText = s.oilPressureKpa?.let { String.format(Locale.US, "%.0f kPa", it) } ?: "—",
-                    fraction = s.oilPressureKpa?.let { (it / 800f).coerceIn(0f, 1f) },
-                    barColor = oilPressureColor(s.oilPressureKpa),
-                )
+                Row(
+                    modifier = Modifier.height(214.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    VerticalGauge(
+                        label = "水温",
+                        valueText = s.coolantC?.let { String.format(Locale.US, "%.0f°C", it) } ?: "—",
+                        fraction = s.coolantC?.let { ((it - 40f) / 80f).coerceIn(0f, 1f) },
+                        barColor = coolantBarColor(s.coolantC),
+                    )
+                    VerticalGauge(
+                        label = "油压",
+                        valueText = s.oilPressureKpa?.let { String.format(Locale.US, "%.0f kPa", it) } ?: "—",
+                        fraction = s.oilPressureKpa?.let { (it / 800f).coerceIn(0f, 1f) },
+                        barColor = oilPressureBarColor(s.oilPressureKpa),
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-        // 底部信息条：燃油消耗率 / 机油温度
+        Spacer(Modifier.height(8.dp))
+        // 底部横向进度线（FS25 顶部“水 [bar] 995l”那种线条样式）
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HudStat(
-                    label = "燃油消耗",
-                    value = s.fuelRateLh?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                    unit = "L/h",
-                    modifier = Modifier.weight(1f),
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                HudLine(
+                    label = "油耗",
+                    fraction = s.fuelRateLh?.let { (it / 30f).coerceIn(0f, 1f) },
+                    color = Palette.HudBlue,
+                    valueText = s.fuelRateLh?.let { String.format(Locale.US, "%.1f L/h", it) } ?: "—",
                 )
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(32.dp)
-                        .background(MaterialTheme.colorScheme.outline),
-                )
-                HudStat(
-                    label = "机油温度",
-                    value = s.oilTempC?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
-                    unit = "°C",
-                    modifier = Modifier.weight(1f),
+                Spacer(Modifier.height(10.dp))
+                HudLine(
+                    label = "油温",
+                    fraction = s.oilTempC?.let { ((it - 40f) / 100f).coerceIn(0f, 1f) },
+                    color = Palette.HudOrange,
+                    valueText = s.oilTempC?.let { String.format(Locale.US, "%.0f °C", it) } ?: "—",
                 )
             }
         }
@@ -123,27 +123,39 @@ fun DashboardScreen(s: UiState) {
 }
 
 @Composable
-private fun HudStat(label: String, value: String, unit: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(2.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = value,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (value != "—") {
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = unit,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 3.dp),
+private fun HudLine(label: String, fraction: Float?, color: Color, valueText: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(36.dp),
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color(0xFF0A111C)),
+        ) {
+            if (fraction != null && fraction > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(color),
                 )
             }
         }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = valueText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(84.dp),
+        )
     }
 }
 
@@ -158,7 +170,7 @@ private fun VerticalGauge(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .width(54.dp),
+            .width(52.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -166,9 +178,9 @@ private fun VerticalGauge(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .width(13.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(Palette.Track),
+                .width(10.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color(0xFF0A111C)),
         ) {
             if (fraction != null && fraction > 0f) {
                 Box(
@@ -300,15 +312,15 @@ private fun LampChip(
     }
 }
 
-private fun coolantColor(v: Float?): Color? = when {
-    v == null -> null
+private fun coolantBarColor(v: Float?): Color = when {
+    v == null -> Palette.HudBlue
     v >= 110f -> Palette.Danger
     v >= 105f -> Palette.Warn
-    else -> Palette.Info
+    else -> Palette.HudBlue
 }
 
-private fun oilPressureColor(v: Float?): Color = when {
-    v == null -> Palette.Track
+private fun oilPressureBarColor(v: Float?): Color = when {
+    v == null -> Palette.HudOrange
     v < 100f -> Palette.Danger
-    else -> Palette.Info
+    else -> Palette.HudOrange
 }

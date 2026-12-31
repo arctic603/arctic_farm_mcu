@@ -32,6 +32,9 @@ object Palette {
     val Info = Color(0xFF58C7E8)
     val Dim = Color(0xFF7C8CA3)
     val Track = Color(0xFF1B2B42)
+    // 农机 HUD（FS25 风格）主色：亮蓝 + 橙
+    val HudBlue = Color(0xFF37A9EE)
+    val HudOrange = Color(0xFFF5A623)
 }
 
 @Composable

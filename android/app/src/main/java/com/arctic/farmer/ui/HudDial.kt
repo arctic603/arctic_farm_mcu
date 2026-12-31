@@ -1,6 +1,7 @@
 package com.arctic.farmer.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,8 +32,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 农机 HUD 风格的分段转速表（参考《模拟农场》拖拉机座舱 HUD）：
- * 36 格分段弧（0–6000 r/min，4500 以上红区）+ 中心大车速 + 底部工时。
+ * 农机 HUD 风格的分段转速表（参考 FS25 座舱 HUD）：
+ * 36 格分段弧（0–6000 r/min，亮蓝点亮）+ 外圈细环 + 中心大车速 + 分隔线 + 工时（沙漏）。
  */
 @Composable
 fun HudDial(
@@ -43,10 +44,8 @@ fun HudDial(
 ) {
     val measurer = rememberTextMeasurer()
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
-    val green = Palette.Good
-    val red = Palette.Danger
-    val blockDark = Color(0xFF27333F)
-    val blockDarkRed = Color(0xFF3A2A2C)
+    val accent = Palette.HudBlue
+    val unlit = Color(0xFF3A4048)
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -54,40 +53,55 @@ fun HudDial(
             val h = size.height
             val cx = w / 2f
             val cy = h / 2f
-            val stroke = 15.dp.toPx()
-            val minSide = minOf(w, h)
-            // 留出表盘圆底的外圈余量（半径 + 18dp 不能超出画布）
-            val radius = minSide / 2f - 22.dp.toPx()
+            val stroke = 14.dp.toPx()
+            val radius = minOf(w, h) / 2f - 22.dp.toPx()
             val startAngle = 150f
             val sweep = 240f
             val blocks = 36
             val pitch = sweep / blocks
-            val blockSweep = pitch - 2.4f
+            val blockSweep = pitch - 2.2f
             val rpmPerBlock = MAX_RPM / blocks
             val litBlocks = if (rpm == null) 0 else (rpm / rpmPerBlock).toInt().coerceIn(0, blocks)
-            val redFrom = (REDLINE_RPM / rpmPerBlock).toInt()
 
             // 表盘底
-            drawCircle(color = Color(0xFF0E1724), radius = radius + 18.dp.toPx(), center = Offset(cx, cy))
             drawCircle(
-                color = Color(0xFF1D2B3A),
-                radius = radius + 18.dp.toPx(),
+                color = Color(0xFF0B1522),
+                radius = radius + 17.dp.toPx(),
                 center = Offset(cx, cy),
-                style = Stroke(width = 1.dp.toPx()),
             )
 
-            // 分段弧
+            // 外圈细环：底环 + 随转速走的亮蓝弧（FS25 外圈环）
+            val ringR = radius + 12.dp.toPx()
+            val ringTopLeft = Offset(cx - ringR, cy - ringR)
+            val ringSize = Size(ringR * 2f, ringR * 2f)
+            drawArc(
+                color = Color(0xFF1D2B3A),
+                startAngle = startAngle,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = ringTopLeft,
+                size = ringSize,
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
+            )
+            if (rpm != null && rpm > 0f) {
+                drawArc(
+                    color = accent,
+                    startAngle = startAngle,
+                    sweepAngle = sweep * (rpm.coerceIn(0f, MAX_RPM) / MAX_RPM),
+                    useCenter = false,
+                    topLeft = ringTopLeft,
+                    size = ringSize,
+                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+
+            // 36 格分段弧：点亮 = 亮蓝，未点亮 = 灰
             val topLeft = Offset(cx - radius, cy - radius)
             val arcSize = Size(radius * 2f, radius * 2f)
             for (i in 0 until blocks) {
-                val start = startAngle + i * pitch + 1.2f
-                val inRed = i >= redFrom
-                val color = when {
-                    i < litBlocks -> if (inRed) red else green
-                    else -> if (inRed) blockDarkRed else blockDark
-                }
+                val start = startAngle + i * pitch + 1.1f
                 drawArc(
-                    color = color,
+                    color = if (i < litBlocks) accent else unlit,
                     startAngle = start,
                     sweepAngle = blockSweep,
                     useCenter = false,
@@ -98,7 +112,7 @@ fun HudDial(
             }
 
             // 刻度数字：10,20,...,60（×100 r/min）
-            val labelR = radius - stroke - 16.dp.toPx()
+            val labelR = radius - stroke - 15.dp.toPx()
             for (k in 1..6) {
                 val angle = Math.toRadians((startAngle + sweep * k / 6f).toDouble())
                 val layout = measurer.measure(
@@ -114,13 +128,13 @@ fun HudDial(
                 )
             }
 
-            // 底部说明：RPM / ×100（落在弧的缺口处）
-            val small = TextStyle(color = dim.copy(alpha = 0.85f), fontSize = 11.sp)
+            // 弧底缺口：RPM / ×100（亮蓝，FS25 样式）
+            val small = TextStyle(color = accent.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             val lLeft = measurer.measure("RPM", small)
             val lRight = measurer.measure("×100", small)
-            val baseY = cy + radius * 0.58f
-            drawText(lLeft, topLeft = Offset(cx - radius * 0.56f, baseY))
-            drawText(lRight, topLeft = Offset(cx + radius * 0.30f, baseY))
+            val baseY = cy + radius * 0.62f
+            drawText(lLeft, topLeft = Offset(cx - radius * 0.60f, baseY))
+            drawText(lRight, topLeft = Offset(cx + radius * 0.28f, baseY))
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -132,21 +146,28 @@ fun HudDial(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "km/h",
+                text = "KM/H",
                 fontSize = 14.sp,
                 letterSpacing = 2.sp,
                 fontWeight = FontWeight.Bold,
-                color = green,
+                color = accent,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            Box(
+                Modifier
+                    .width(112.dp)
+                    .height(1.5.dp)
+                    .background(accent.copy(alpha = 0.8f)),
+            )
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HourglassIcon(color = dim, modifier = Modifier.size(11.dp))
-                Spacer(Modifier.width(7.dp))
+                HourglassIcon(color = accent, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = if (engineHours == null) "— h" else String.format(Locale.US, "%.1f h", engineHours),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -177,4 +198,3 @@ private fun HourglassIcon(color: Color, modifier: Modifier = Modifier) {
 }
 
 private const val MAX_RPM = 6000f
-private const val REDLINE_RPM = 4500f
